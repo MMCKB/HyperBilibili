@@ -24,55 +24,58 @@
     <floating-page-changer current_pn="{{current_pn}}" show-send="{{!secmode}}" @backpn="BackPN"
       @nextpn="NextPN" @send-comment="OpenSendComment"></floating-page-changer>
     <full-screen-input if="{{replymode}}" @send="SendReply" @exit="ExitInput"></full-screen-input>
-    <div class="replymenu-overlay {{ menuClosing ? 'modal-closing' : 'modal-entering' }}" if="{{menuMounted}}">
-      <div class="replymenu-card replymenu-card-{{ menuMode }} {{ menuMode === 'actions' && menuCanPin ? 'replymenu-card-actions-pin' : '' }} {{ menuClosing ? '' : 'modal-panel-entering' }}">
-        <text class="replymenu-title">{{ menuTitle }}</text>
-        <text class="replymenu-excerpt" if="{{ menuExcerpt }}">{{ menuExcerpt }}</text>
-        <div class="replymenu-pinrow" if="{{ menuMode === 'actions' && menuCanPin }}" @click="TogglePin">
-          <text class="replymenu-pinicon">{{ menuPinIsTop ? "↓" : "↑" }}</text>
-          <text class="replymenu-pintext">{{ menuPinIsTop ? "取消置顶" : "置顶评论" }}</text>
+    <div class="popup-overlay {{menuClosing ? 'popup-closing' : 'popup-entering'}}" if="{{menuMounted}}" style="z-index: 40;">
+      <div class="popup-card {{menuClosing ? '' : 'popup-panel-entering'}}" style="width: 340px; height: {{replyMenuHeight}}; padding: 20px;">
+      <div class="popup-content">
+      <text class="replymenu-title">{{ menuTitle }}</text>
+      <text class="replymenu-excerpt" if="{{ menuExcerpt }}">{{ menuExcerpt }}</text>
+      <div class="replymenu-pinrow" if="{{ menuMode === 'actions' && menuCanPin }}" @click="TogglePin">
+        <text class="replymenu-pinicon">{{ menuPinIsTop ? "↓" : "↑" }}</text>
+        <text class="replymenu-pintext">{{ menuPinIsTop ? "取消置顶" : "置顶评论" }}</text>
+      </div>
+      <div class="sortlist" if="{{ menuMode === 'sort' }}">
+        <div class="sortoption {{ sortType === $item.value ? 'sortoption-active' : '' }}" for="{{sortOptions}}"
+          @click="SelectSort($item.value)">
+          <text class="sortoption-text {{ sortType === $item.value ? 'sortoption-text-active' : '' }}">{{ $item.label }}</text>
         </div>
-        <div class="sortlist" if="{{ menuMode === 'sort' }}">
-          <div class="sortoption {{ sortType === $item.value ? 'sortoption-active' : '' }}" for="{{sortOptions}}"
-            @click="SelectSort($item.value)">
-            <text class="sortoption-text {{ sortType === $item.value ? 'sortoption-text-active' : '' }}">{{ $item.label }}</text>
-          </div>
+      </div>
+      <div class="replymenu-option" if="{{ menuMode === 'sort' }}" @click="CloseReplyMenu">
+        <text class="replymenu-option-text">取消</text>
+      </div>
+      <div class="replymenu-actions" if="{{ menuMode === 'actions' }}">
+        <div class="replymenu-action" if="{{ menuCanDelete }}" @click="ShowDeleteConfirm">
+          <image class="replymenu-action-icon" src="/common/later_remove.png"></image>
+          <text class="replymenu-action-text">删除</text>
         </div>
-        <div class="replymenu-option" if="{{ menuMode === 'sort' }}" @click="CloseReplyMenu">
-          <text class="replymenu-option-text">取消</text>
+        <div class="replymenu-action" if="{{ menuCanReport }}" @click="GoReport">
+          <image class="replymenu-action-icon replymenu-action-icon-warn" src="/common/warning_icon.png"></image>
+          <text class="replymenu-action-text">举报</text>
         </div>
-        <div class="replymenu-actions" if="{{ menuMode === 'actions' }}">
-          <div class="replymenu-action" if="{{ menuCanDelete }}" @click="ShowDeleteConfirm">
-            <image class="replymenu-action-icon" src="/common/later_remove.png"></image>
-            <text class="replymenu-action-text">删除</text>
-          </div>
-          <div class="replymenu-action" if="{{ menuCanReport }}" @click="GoReport">
-            <image class="replymenu-action-icon replymenu-action-icon-warn" src="/common/warning_icon.png"></image>
-            <text class="replymenu-action-text">举报</text>
-          </div>
+      </div>
+      <div class="replymenu-option" if="{{ menuMode === 'actions' }}" @click="CloseReplyMenu">
+        <text class="replymenu-option-text">取消</text>
+      </div>
+      <scroll scroll-y="true" class="mentionmenu-list" if="{{ menuMode === 'mentions' }}">
+        <div class="mentionmenu-item" for="{{menuMentionUsers}}" @click="JumpMention($item.mid)">
+          <image class="mentionmenu-avatar" src="{{$item.avatar}}@44w_44h" alt="/common/fullgray.png"></image>
+          <text class="mentionmenu-name">{{ $item.uname }}</text>
         </div>
-        <div class="replymenu-option" if="{{ menuMode === 'actions' }}" @click="CloseReplyMenu">
-          <text class="replymenu-option-text">取消</text>
+      </scroll>
+      <div class="replymenu-option" if="{{ menuMode === 'mentions' }}" @click="CloseReplyMenu">
+        <text class="replymenu-option-text">取消</text>
+      </div>
+      <text class="replymenu-tip" if="{{ menuMode === 'delete' }}">删除后无法恢复，确定删除这条评论吗？</text>
+      <div class="replymenu-buttons" if="{{ menuMode === 'delete' }}">
+        <div class="replymenu-btn" @click="BackToMenuActions">
+          <text class="replymenu-btn-text">取消</text>
         </div>
-        <scroll scroll-y="true" class="mentionmenu-list" if="{{ menuMode === 'mentions' }}">
-          <div class="mentionmenu-item" for="{{menuMentionUsers}}" @click="JumpMention($item.mid)">
-            <image class="mentionmenu-avatar" src="{{$item.avatar}}@44w_44h" alt="/common/fullgray.png"></image>
-            <text class="mentionmenu-name">{{ $item.uname }}</text>
-          </div>
-        </scroll>
-        <div class="replymenu-option" if="{{ menuMode === 'mentions' }}" @click="CloseReplyMenu">
-          <text class="replymenu-option-text">取消</text>
+        <div class="replymenu-btn replymenu-btn-danger {{ deletePending ? 'replymenu-btn-pending' : '' }}"
+          @click="ConfirmDelete">
+          <text class="replymenu-btn-text">{{ deletePending ? "删除中…" : "删除" }}</text>
         </div>
-        <text class="replymenu-tip" if="{{ menuMode === 'delete' }}">删除后无法恢复，确定删除这条评论吗？</text>
-        <div class="replymenu-buttons" if="{{ menuMode === 'delete' }}">
-          <div class="replymenu-btn" @click="BackToMenuActions">
-            <text class="replymenu-btn-text">取消</text>
-          </div>
-          <div class="replymenu-btn replymenu-btn-danger {{ deletePending ? 'replymenu-btn-pending' : '' }}"
-            @click="ConfirmDelete">
-            <text class="replymenu-btn-text">{{ deletePending ? "删除中…" : "删除" }}</text>
-          </div>
-        </div>
+      </div>
+
+      </div>
       </div>
     </div>
   </div>
@@ -133,6 +136,17 @@ export default {
       {value: 0, label: "最新"},
       {value: 2, label: "回复"}
     ]
+  },
+  computed: {
+    replyMenuHeight() {
+      if (this.menuMode === "actions") {
+        return this.menuCanPin ? "372px" : "300px"
+      }
+      if (this.menuMode === "delete") return "300px"
+      if (this.menuMode === "sort") return "360px"
+      if (this.menuMode === "mentions") return "400px"
+      return "300px"
+    }
   },
   async SendReply(evt) {
     this.replymode = false
@@ -218,7 +232,7 @@ export default {
       ? {text: CleanCommentMessage(evt.detail.reply.content.message), titletext: "评论详情"}
       : {type: this.type, oid: this.oid, reply: evt.detail.reply, upmid: this.upMid}
 
-    router.push({uri, params})
+    global.ui.SafePush({uri, params})
   },
   OpenSortPicker() {
     if (this.secmode) return
@@ -344,7 +358,7 @@ export default {
   JumpMention(mid) {
     if (!mid) return
     this.CloseReplyMenu()
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: mid
@@ -411,7 +425,7 @@ export default {
     if (!reply) return
     const excerpt = this.menuExcerpt
     this.CloseReplyMenu()
-    router.push({
+    global.ui.SafePush({
       uri: "pages/reply/reportreply",
       params: {
         type: this.type,
@@ -652,5 +666,6 @@ export default {
 
 <style lang="less">
 @import '@less/global.less';
+@import '@less/popup.less';
 @import './replys.less';
 </style>

@@ -145,7 +145,7 @@ export default {
   },
   OpenAuthor() {
     if (!this.author.mid) return
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: this.author.mid

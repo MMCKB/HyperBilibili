@@ -41,7 +41,7 @@ export default {
           router.replace({
             uri: "pages/app/features/mypage"
           })
-          router.push({
+          global.ui.SafePush({
             uri: "pages/message/dmlist"
           })
         }, 1000)

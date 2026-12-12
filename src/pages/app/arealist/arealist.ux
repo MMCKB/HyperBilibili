@@ -85,7 +85,7 @@ export default {
         setTimeout(() => {
             // push 而非 replace：保留功能区页在栈底，搜索页返回时走通用返回路径，
             // 功能区可收到 frombackanim 复原动画（replace 会销毁栈底页，返回将无动画）
-            router.push({
+            global.ui.SafePush({
                 uri: "pages/search/search"
             })
             // 功能区不再被销毁，收起进入特效，避免返回后残影

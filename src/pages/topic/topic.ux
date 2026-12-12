@@ -24,13 +24,13 @@
             @click="ToggleTopicLike">
             <image class="topic-action-icon"
               src="{{ topicLiked ? '/common/reply_liked.png' : '/common/replycontrol_like.png' }}"></image>
-            <text class="topic-action-text">{{ topicLikeText }}</text>
+            <text class="topic-action-text {{topicLiked ? 'topic-action-text-active' : ''}}">{{ topicLikeText }}</text>
           </div>
           <div class="topic-action {{topicFaved ? 'topic-action-active' : ''}} {{favPending ? 'topic-action-disabled' : ''}}"
             @click="ToggleTopicFavorite">
             <image class="topic-action-icon"
               src="{{ topicFaved ? '/common/vidtool_stared.png' : '/common/vidtool_star.png' }}"></image>
-            <text class="topic-action-text">{{ topicFavText }}</text>
+            <text class="topic-action-text {{topicFaved ? 'topic-action-text-active' : ''}}">{{ topicFavText }}</text>
           </div>
         </div>
       </div>
@@ -189,7 +189,7 @@ export default {
   },
   OpenCreator() {
     if (!this.topicCreator || !this.topicCreator.uid) return
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: this.topicCreator.uid

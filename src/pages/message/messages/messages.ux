@@ -60,7 +60,7 @@ export default {
         })
     },
     GoDM(){
-        router.push({
+        global.ui.SafePush({
             uri: "pages/message/dmlist"
         })
     },

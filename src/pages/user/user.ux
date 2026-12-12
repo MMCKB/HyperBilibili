@@ -72,7 +72,7 @@ export default {
     this.loaded = true
   },
   GoUserVideos(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user/uservideos",
       params: {
         uid: this.uid
@@ -80,7 +80,7 @@ export default {
     })
   },
   GoDMPage(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/message/dmpage",
       params: {
         myId: global.biliclient.accountInfo.mid,

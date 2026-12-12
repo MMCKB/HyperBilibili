@@ -48,7 +48,7 @@ export default {
     }
   },
   OpenVideo(bvid) {
-    router.replace({
+    global.ui.SafePush({
       uri: "pages/video/videodetail",
       params: { bvid }
     })

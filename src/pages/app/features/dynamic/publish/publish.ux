@@ -88,9 +88,10 @@
     </scroll>
 
     <!-- 话题 / @ / 定时 / 可见范围 / 评论设置面板 -->
-    <div class="panel-overlay {{panelClosing ? 'modal-closing' : 'modal-entering'}}" if="{{panelMounted}}">
-      <div class="panel-card panel-card-{{panelMode}} {{panelClosing ? '' : 'modal-panel-entering'}}">
-        <text class="panel-title">{{ panelTitle }}</text>
+    <div class="popup-overlay {{panelClosing ? 'popup-closing' : 'popup-entering'}}" if="{{panelMounted}}" style="background-color: rgba(0, 0, 0, 0.65);">
+      <div class="popup-card {{panelClosing ? '' : 'popup-panel-entering'}}" style="width: 370px; max-height: 480px; padding: 20px;">
+      <div class="popup-content">
+      <text class="panel-title">{{ panelTitle }}</text>
 
         <div class="panel-search" if="{{panelMode == 'topic' || panelMode == 'mention'}}" @click="OpenPanelSearch">
           <text class="panel-search-text">
@@ -194,9 +195,11 @@
             <text class="panel-btn-text panel-btn-text-primary">{{ $t("dynamic.publish.confirm") }}</text>
           </div>
         </div>
-        <div class="panel-clear" if="{{panelMode == 'schedule' && scheduledAt}}" @click="ClearSchedule">
-          <text class="panel-clear-text">{{ $t("dynamic.publish.clearSchedule") }}</text>
-        </div>
+      <div class="panel-clear" if="{{panelMode == 'schedule' && scheduledAt}}" @click="ClearSchedule">
+        <text class="panel-clear-text">{{ $t("dynamic.publish.clearSchedule") }}</text>
+      </div>
+
+      </div>
       </div>
     </div>
 
@@ -590,7 +593,7 @@ export default {
   OpenVotePage() {
     if (this.posting) return
     global.dynamicEditorResult = null
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/features/dynamic/publish/vote",
       params: { vote: this.vote ? JSON.stringify(this.vote) : "" }
     })
@@ -598,7 +601,7 @@ export default {
   OpenReservePage() {
     if (this.posting) return
     global.dynamicEditorResult = null
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/features/dynamic/publish/reserve",
       params: { reserve: this.reserve ? JSON.stringify(this.reserve) : "" }
     })
@@ -765,5 +768,6 @@ export default {
 
 <style lang="less">
 @import "@less/global.less";
+@import "@less/popup.less";
 @import "./publish.less";
 </style>

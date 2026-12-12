@@ -1,12 +1,13 @@
 <import name="switch-bar" src="@components/SwitchBar/SwitchBar.ux"></import>
 <import name="dyn-show" src="@components/DynShow/DynShow.ux"></import>
+<import name="full-screen-input" src="@components/FullScreenInput/FullScreenInput.ux"></import>
 
 <template>
   <div class="page">
     <image style="position: absolute; left: 0px" src="{{getBgImg}}" static></image>
     <scroll scroll-y="true" id="dynscroll" class="scroll {{scrclass}}" bounces="true">
       <switch-bar title="dynamic.title" action-text="dynamic.publish.entry" @action-click="OpenPublish"></switch-bar>
-      <!-- 动态标签页：全部 / 投稿 / 专栏 / UP -->
+      <!-- 动态标签页：全部 / 投稿 / 专栏 / 番剧 / UP -->
       <div class="typebar">
         <div class="typetab" @click="SwitchTab(0)">
           <text class="typetext" style="color: {{typebar_colors.c1}};">{{ $t("dynamic.tabs.all") }}</text>
@@ -18,28 +19,31 @@
           <text class="typetext" style="color: {{typebar_colors.c3}};">{{ $t("dynamic.tabs.article") }}</text>
         </div>
         <div class="typetab" @click="SwitchTab(3)">
-          <text class="typetext" style="color: {{typebar_colors.c4}};">{{ $t("dynamic.tabs.up") }}</text>
+          <text class="typetext" style="color: {{typebar_colors.c4}};">{{ $t("dynamic.tabs.pgc") }}</text>
+        </div>
+        <div class="typetab" @click="SwitchTab(4)">
+          <text class="typetext" style="color: {{typebar_colors.c5}};">{{ $t("dynamic.tabs.up") }}</text>
         </div>
       </div>
 
       <!-- 全部 / 投稿 / 专栏：动态瀑布流 -->
-      <div class="waterfall" if="{{current_tab != 3 && show_content}}">
+      <div class="waterfall" if="{{current_tab != 4 && show_content}}">
         <div class="waterfall-column">
-          <dyn-show for="{{render_split_1}}" dyn="{{$item}}"></dyn-show>
+          <dyn-show for="{{render_split_1}}" dyn="{{$item}}" share-mode="popup" @share="OpenShare"></dyn-show>
         </div>
         <div class="waterfall-column">
-          <dyn-show for="{{render_split_2}}" dyn="{{$item}}"></dyn-show>
+          <dyn-show for="{{render_split_2}}" dyn="{{$item}}" share-mode="popup" @share="OpenShare"></dyn-show>
         </div>
       </div>
-      <div class="empty_tip_wrap" if="{{current_tab != 3 && show_content && !render_split_1.length && !render_split_2.length}}">
+      <div class="empty_tip_wrap" if="{{current_tab != 4 && show_content && !render_split_1.length && !render_split_2.length}}">
         <text class="empty-tip">{{ $t("dynamic.empty") }}</text>
       </div>
-      <div class="empty_tip_wrap" if="{{current_tab != 3 && load_failed}}" @click="RetryLoad">
+      <div class="empty_tip_wrap" if="{{current_tab != 4 && load_failed}}" @click="RetryLoad">
         <text class="empty-tip">{{ $t("dynamic.retry") }}</text>
       </div>
 
       <!-- UP：关注的 UP 列表 -->
-      <div class="up_area" if="{{current_tab == 3 && !up_selected && !anims.show_loading}}">
+      <div class="up_area" if="{{current_tab == 4 && !up_selected && !anims.show_loading}}">
         <div class="up_row" for="{{up_list}}" @click="OpenUp($item.mid, $item.uname)">
           <div class="up_left">
             <image class="up_face" src="{{$item.face}}" alt="/common/fullgray.png"></image>
@@ -53,7 +57,7 @@
       </div>
 
       <!-- UP：某个 UP 的动态 -->
-      <div class="up_detail" if="{{current_tab == 3 && up_selected}}">
+      <div class="up_detail" if="{{current_tab == 4 && up_selected}}">
         <div class="up_header" @click="BackToUpList">
           <div class="up_header_back">
             <image src="/common/changepage_left.png" static
@@ -64,10 +68,10 @@
         </div>
         <div class="waterfall" if="{{show_up_content}}">
           <div class="waterfall-column">
-            <dyn-show for="{{up_split_1}}" dyn="{{$item}}"></dyn-show>
+            <dyn-show for="{{up_split_1}}" dyn="{{$item}}" share-mode="popup" @share="OpenShare"></dyn-show>
           </div>
           <div class="waterfall-column">
-            <dyn-show for="{{up_split_2}}" dyn="{{$item}}"></dyn-show>
+            <dyn-show for="{{up_split_2}}" dyn="{{$item}}" share-mode="popup" @share="OpenShare"></dyn-show>
           </div>
         </div>
         <div class="empty_tip_wrap" if="{{show_up_content && !up_split_1.length && !up_split_2.length}}">
@@ -81,6 +85,36 @@
       <!-- 此处无数据绑定，添加static属性 -->
       <text style="margin-top: 25px" static></text>
     </scroll>
+
+    <!-- 动态卡片分享面板 -->
+    <div class="popup-overlay {{shareClosing ? 'popup-closing' : 'popup-entering'}}" if="{{shareMounted}}" style="z-index: 25;">
+      <div class="popup-card {{shareClosing ? '' : 'popup-panel-entering'}}" style="width: 340px; height: 380px; padding: 20px;">
+        <div class="popup-content">
+          <div class="share-header">
+            <text class="share-title {{ shareStatus ? 'share-title-success' : '' }}">{{ shareStatus || "分享" }}</text>
+          </div>
+          <div class="share-message" @click="OpenShareMessageInput">
+            <text class="share-message-text {{ shareMessage ? '' : 'share-message-placeholder' }}">{{ shareMessage || "写句留言，可不填" }}</text>
+          </div>
+          <div class="share-option" @click="ShareToFriends">
+            <text class="share-option-title">分享给好友</text>
+          </div>
+          <div class="share-option" @click="ShareToDynamic">
+            <text class="share-option-title">{{ sharePosting ? "发布中…" : "分享到动态" }}</text>
+          </div>
+          <div class="share-buttons">
+            <div class="share-cancel" @click="CloseShareOverlay">
+              <text class="share-cancel-text">取消</text>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <full-screen-input style="position: absolute; z-index: 50" if="{{shareInputMode}}"
+      initial-value="{{ shareMessage }}" maxlength="100" @send="FinishShareMessageInput"
+      @exit="ExitShareMessageInput"></full-screen-input>
+
     <image class="loading-spin" style="position: absolute; margin-top: 245px"
       if="{{anims.show_loading}}" src="{{anims.loading_src.value}}"></image>
   </div>
@@ -98,9 +132,10 @@ export default {
       c1: "#0851ac",
       c2: "#919191",
       c3: "#919191",
-      c4: "#919191"
+      c4: "#919191",
+      c5: "#919191"
     },
-    // 全部 / 投稿 / 专栏 的瀑布流
+    // 全部 / 投稿 / 专栏 / 番剧 的瀑布流
     show_content: false,
     all_items: [],
     render_split_1: [],
@@ -115,6 +150,15 @@ export default {
     show_up_content: false,
     up_split_1: [],
     up_split_2: [],
+    // 动态卡片分享面板
+    shareDyn: null,
+    shareMounted: false,
+    shareClosing: false,
+    shareAnimTimer: 0,
+    shareMessage: "",
+    shareInputMode: false,
+    sharePosting: false,
+    shareStatus: "",
     anims: {
       show_loading: false
     }
@@ -139,7 +183,7 @@ export default {
     return { arr1, arr2 };
   },
   OpenPublish() {
-    router.push({uri: "pages/app/features/dynamic/publish"})
+    global.ui.SafePush({uri: "pages/app/features/dynamic/publish"})
   },
   ResetScrollTop() {
     if (!this.$nextTick || !this.$element) {
@@ -166,7 +210,8 @@ export default {
       c1: index == 0 ? "#0851ac" : "#919191",
       c2: index == 1 ? "#0851ac" : "#919191",
       c3: index == 2 ? "#0851ac" : "#919191",
-      c4: index == 3 ? "#0851ac" : "#919191"
+      c4: index == 3 ? "#0851ac" : "#919191",
+      c5: index == 4 ? "#0851ac" : "#919191"
     }
     this.show_content = false
     this.render_split_1 = []
@@ -175,14 +220,14 @@ export default {
     this.up_split_1 = []
     this.up_split_2 = []
 
-    if (index == 3) {
+    if (index == 4) {
       if (this.up_selected) {
         this.LoadUpDynamics(this.up_mid)
       } else if (!this.up_loaded) {
         this.LoadUpList()
       }
     } else {
-      const types = ["all", "video", "article"]
+      const types = ["all", "video", "article", "pgc"]
       this.LoadDynamics(types[index], index)
     }
     this.ResetScrollTop()
@@ -210,7 +255,7 @@ export default {
   },
   // 加载失败后点击重试当前视图
   RetryLoad() {
-    if (this.current_tab == 3) {
+    if (this.current_tab == 4) {
       if (this.up_selected) {
         this.LoadUpDynamics(this.up_mid)
       } else {
@@ -218,7 +263,7 @@ export default {
       }
       return
     }
-    const types = ["all", "video", "article"]
+    const types = ["all", "video", "article", "pgc"]
     this.LoadDynamics(types[this.current_tab], this.current_tab)
   },
   normalizeFace(face) {
@@ -356,6 +401,131 @@ export default {
     }
     return String(item.id_str || item.id || "")
   },
+  GetShareDynId() {
+    const dyn = this.shareDyn
+    if (!dyn) return ""
+    let id = dyn.id_str || dyn.id || dyn.dyn_id_str || dyn.dynamic_id_str || ""
+    if (!id && dyn.basic) {
+      const type = Number(dyn.basic.comment_type)
+      if (type === 11 || type === 17) {
+        id = dyn.basic.comment_id_str || ""
+      }
+    }
+    return String(id || "")
+  },
+  GetShareTitle() {
+    const dyn = this.shareDyn
+    const modules = dyn && dyn.modules
+    const md = modules && modules.module_dynamic
+    const major = md && md.major
+    let text = (md && md.title)
+      || (major && major.opus && major.opus.title)
+      || (major && major.article && major.article.title)
+      || (md && md.desc && md.desc.text)
+      || ""
+    text = String(text).replace(/\s+/g, " ").trim()
+    if (!text) {
+      text = (modules && modules.module_author && modules.module_author.name
+        ? modules.module_author.name + "的"
+        : "") + "动态"
+    }
+    return Array.from(text).slice(0, 36).join("")
+  },
+  GetShareUrl() {
+    return `https://t.bilibili.com/${this.GetShareDynId()}`
+  },
+  OpenShare(evt) {
+    const dyn = evt && evt.detail ? evt.detail.dyn : null
+    if (!dyn) return
+    this.shareDyn = dyn
+    clearTimeout(this.shareAnimTimer)
+    this.shareMounted = true
+    this.shareClosing = false
+    this.sharePosting = false
+    this.shareMessage = ""
+    this.shareInputMode = false
+    this.shareStatus = ""
+  },
+  OpenShareMessageInput() {
+    if (this.sharePosting) return
+    this.shareInputMode = true
+  },
+  FinishShareMessageInput(evt) {
+    this.shareInputMode = false
+    this.shareMessage = evt.detail.content
+  },
+  ExitShareMessageInput() {
+    this.shareInputMode = false
+  },
+  CloseShareOverlay() {
+    clearTimeout(this.shareAnimTimer)
+    if (!this.shareMounted) return
+    this.shareInputMode = false
+    this.shareClosing = true
+    this.shareAnimTimer = setTimeout(() => {
+      this.shareMounted = false
+      this.shareClosing = false
+    }, 180)
+  },
+  ShareToFriends() {
+    if (this.sharePosting || this.shareStatus) return
+    const dynId = this.GetShareDynId()
+    if (!dynId) {
+      prompt.showToast({message: "暂时无法分享这条动态"})
+      return
+    }
+    clearTimeout(this.shareAnimTimer)
+    this.shareMounted = false
+    this.shareClosing = false
+    this.shareInputMode = false
+    global.ui.SafePush({
+      uri: "pages/message/dmlist",
+      params: {
+        shareBvid: "",
+        shareDynId: dynId,
+        shareDynTitle: this.GetShareTitle(),
+        shareDynUrl: this.GetShareUrl(),
+        shareMessage: this.shareMessage.trim()
+      }
+    })
+  },
+  async ShareToDynamic() {
+    if (this.sharePosting || this.shareStatus) return
+    const dynId = this.GetShareDynId()
+    if (!dynId) {
+      prompt.showToast({message: "暂时无法分享这条动态"})
+      return
+    }
+    this.sharePosting = true
+    try {
+      const result = await global.biliclient.createDynamicRepost(dynId, this.shareMessage.trim())
+      const data = (result && result.data) || {}
+      const rejected = data.result != null && Number(data.result) !== 0
+      if (result && Number(result.code) === 0 && !rejected) {
+        const newId = data.dyn_id_str || data.dyn_id || ""
+        if (newId) global.publishedDynamicResult = { id: String(newId) }
+        this.shareStatus = "已分享到动态"
+        setTimeout(() => {
+          this.CloseShareOverlay()
+          setTimeout(() => {
+            prompt.showToast({message: "已分享到动态", duration: 3000})
+          }, 200)
+        }, 500)
+      } else {
+        prompt.showToast({
+          message: (data.message || (result && result.message))
+            ? `分享失败：${data.message || result.message}`
+            : "分享失败，请重试",
+          duration: 3000
+        })
+      }
+    } catch (e) {
+      global.logger.error("分享动态失败: ", e)
+      prompt.showToast({message: "分享失败，请重试", duration: 3000})
+    } finally {
+      this.sharePosting = false
+    }
+  },
   async InjectPublishedDynamic(id) {
     const seq = this._reqSeq
     try {
@@ -412,8 +582,16 @@ export default {
   onReady() {
     global.animengine.defaults.loading.CreateLoadingAnimation(this);
 
-    // UP 动态属于页内二级视图：返回键先回 UP 列表，而不是直接退出页面
+    // 分享输入/面板优先响应返回键，其次处理 UP 页内二级视图
     this.$options.onBackPress = () => {
+      if (this.shareInputMode) {
+        this.shareInputMode = false
+        return true
+      }
+      if (this.shareMounted) {
+        this.CloseShareOverlay()
+        return true
+      }
       if (this.up_selected) {
         this.BackToUpList()
         return true
@@ -423,11 +601,15 @@ export default {
     }
 
     this.LoadDynamics("all", 0)
+  },
+  onDestroy() {
+    clearTimeout(this.shareAnimTimer)
   }
 }
 </script>
 
 <style lang="less">
 @import "@less/global.less";
+@import "@less/popup.less";
 @import "./dynamic.less";
 </style>

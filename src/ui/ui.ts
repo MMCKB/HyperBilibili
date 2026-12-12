@@ -18,6 +18,80 @@ class GlobalActions {
     }
 }
 
+// 页面跳转去重：连点/事件冒泡时，同一目标在短时间内只 push 一次。
+// 注意：部分 Vela 运行时里各页面拿到的 router 对象不一定共享同一份，
+// 因此页面统一调用 global.ui.SafePush，而不是只依赖下面的 router.push 补丁。
+let safePushKey = ""
+let safePushAt = 0
+export function SafePush(options){
+    let params = ""
+    try {
+        params = JSON.stringify((options && options.params) || {})
+    } catch (e) {
+        params = ""
+    }
+    const key = String((options && options.uri) || "") + "|" + params
+    const now = Date.now()
+    if(key === safePushKey && now - safePushAt < 1200){
+        global.logger.log("[ui.SafePush] duplicate push ignored:", key)
+        return false
+    }
+    safePushKey = key
+    safePushAt = now
+    return router.push(options)
+}
+
+// 替换当前页，用于避免合集/季度等详情页层层套娃
+export function SafeReplace(options){
+    let params = ""
+    try {
+        params = JSON.stringify((options && options.params) || {})
+    } catch (e) {
+        params = ""
+    }
+    const key = String((options && options.uri) || "") + "|" + params
+    const now = Date.now()
+    if(key === safePushKey && now - safePushAt < 1200){
+        global.logger.log("[ui.SafeReplace] duplicate replace ignored:", key)
+        return false
+    }
+    safePushKey = key
+    safePushAt = now
+    return router.replace(options)
+}
+
+// 页面跳转去重：连点/事件冒泡时，同一目标在短时间内只 push 一次
+function installRouterPushGuard(){
+    if(global.uiRouterPushGuardInstalled){
+        return
+    }
+    global.uiRouterPushGuardInstalled = true
+    try {
+        const rawPush = router.push
+        let lastKey = ""
+        let lastPushAt = 0
+        router.push = function(options){
+            let params = ""
+            try {
+                params = JSON.stringify((options && options.params) || {})
+            } catch (e) {
+                params = ""
+            }
+            const key = String((options && options.uri) || "") + "|" + params
+            const now = Date.now()
+            if(key === lastKey && now - lastPushAt < 1000){
+                global.logger.log("[ui.PushGuard] duplicate push ignored:", key)
+                return
+            }
+            lastKey = key
+            lastPushAt = now
+            return rawPush.call(router, options)
+        }
+    } catch (e) {
+        global.logger.error("[ui.PushGuard] install failed: ", e)
+    }
+}
+
 function runVmPoolGC(){
     for(var name in global.vmPool){
         if(global.vmPool[name]){
@@ -35,6 +109,7 @@ export function Init(){
     global.vmPool = {}
     global.currentPageName = ""
     global.uiBackPending = false
+    installRouterPushGuard()
     global.logger.log("[ui.InitPage] inited.")
 
     setInterval(() => {

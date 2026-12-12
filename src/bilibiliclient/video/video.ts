@@ -137,11 +137,14 @@ export const BilibiliClientVideoMethods = {
         }
 
         const innerCode = Number(data.code);
-        const model = data.model_result;
-        if (innerCode !== 0 || !model) {
+        // B 站有时把 model_result 序列化成 JSON 字符串返回，先统一解析
+        const model = tryParse(data.model_result);
+        if (innerCode !== 0 || !model || typeof model !== "object") {
             let stage = "inner";
             if (innerCode === 1) {
-                stage = String(data.stid) === "0" ? "processing" : "nospeech";
+                const stid = data.stid === undefined || data.stid === null ? "" : String(data.stid);
+                // code=1 且 stid=0：已进入 B 站 AI 总结队列，服务端异步生成中
+                stage = stid === "0" ? "processing" : "nospeech";
             } else if (innerCode === -1) {
                 stage = "unsupported";
             }
@@ -155,8 +158,11 @@ export const BilibiliClientVideoMethods = {
             };
         }
 
-        const summary = model.summary || "";
-        const outline = Array.isArray(model.outline) ? model.outline : [];
+        const summary = String(model.summary || "");
+        let outline = tryParse(model.outline);
+        if (!Array.isArray(outline)) {
+            outline = [];
+        }
         const available = !!(summary || outline.length > 0);
         return {
             available,

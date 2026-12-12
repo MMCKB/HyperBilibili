@@ -81,7 +81,7 @@ export default {
     }
   },
   ShowDetail() {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/tools/textdetail",
       params: {
         text: this.replymessage
@@ -90,7 +90,7 @@ export default {
   },
   ShowSecReplies() {
     if (this.reply_clone.rcount > 0) {
-      router.push({
+      global.ui.SafePush({
         uri: "pages/reply/replys",
         params: {
           type: this.type,

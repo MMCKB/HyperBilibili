@@ -1,0 +1,112 @@
+<import name="title-bar" src="@components/TitleBar/TitleBar.ux"></import>
+
+<template>
+  <div class="page">
+    <scroll scroll-y="true" class="scroll {{scrclass}}" bounces="true">
+      <title-bar title="bangumi.seasonsTitle"></title-bar>
+      <div class="bangumi-seasons-head" if="{{loaded}}">
+        <text class="bangumi-seasons-title">{{ detailTitle }}</text>
+        <text class="bangumi-seasons-sub">共 {{ seasons.length }} 部</text>
+      </div>
+      <div class="bangumi-season-row {{ $item.current ? 'bangumi-season-row-current' : '' }}"
+        for="{{seasons}}" @click="OpenSeason($item)">
+        <div class="bangumi-season-cover-wrap">
+          <image class="bangumi-season-cover" src="{{$item.thumb}}" alt="/common/fullgray.png"></image>
+          <text class="bangumi-season-badge" if="{{$item.badge}}">{{ $item.badge }}</text>
+        </div>
+        <div class="bangumi-season-info">
+          <text class="bangumi-season-title">{{ $item.title }}</text>
+          <text class="bangumi-season-sub">{{ $item.meta }}</text>
+        </div>
+      </div>
+      <text class="bangumi-seasons-empty" if="{{loaded && !seasons.length}}">暂无合集</text>
+      <text class="bangumi-seasons-retry" if="{{loadFailed}}" @click="LoadSeasons">加载失败，点击重试</text>
+      <text style="margin-top: 30px" static></text>
+    </scroll>
+    <image class="loading-spin" style="position: absolute; margin-top: 245px"
+      if="{{loading}}" src="/common/loading.png"></image>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+
+export default {
+  public: {
+    seasonId: "",
+    mediaType: "bangumi"
+  },
+  private: {
+    scrclass: "",
+    detailTitle: "",
+    seasons: [],
+    loading: true,
+    loaded: false,
+    loadFailed: false
+  },
+  BuildSeasonLabel(season, index) {
+    const title = String((season && season.title) || "").trim()
+    if (title) return title
+    return "第" + (index + 1) + (this.mediaType === "cinema" ? "部" : "季")
+  },
+  FormatCover(cover) {
+    if (!cover) return "/common/fullgray.png"
+    return cover.indexOf("@") === -1 ? cover + "@224w_126h" : cover
+  },
+  BuildMeta(season, index) {
+    const parts = [this.BuildSeasonLabel(season, index)]
+    if (season.indexShow) parts.push(season.indexShow)
+    if (season.favorites > 0) {
+      parts.push(this.$app.$def.tools.formatNumber(season.favorites) + "追番")
+    }
+    return parts.join(" · ")
+  },
+  async LoadSeasons() {
+    if (!this.seasonId) {
+      this.loading = false
+      this.loadFailed = true
+      return
+    }
+    this.loading = true
+    this.loadFailed = false
+    try {
+      const detail = await global.biliclient.getBangumiDetail(this.seasonId)
+      this.detailTitle = (detail && detail.title) || "合集"
+      const list = (detail && detail.seasons) || []
+      this.seasons = list.map((item, index) => ({
+        seasonId: item.seasonId,
+        title: item.title,
+        thumb: this.FormatCover(item.horizontalCover || item.cover),
+        meta: this.BuildMeta(item, index),
+        badge: item.badge || "",
+        current: String(item.seasonId) === String(this.seasonId)
+      }))
+      this.loaded = true
+    } catch (e) {
+      global.logger.error("获取番剧合集失败:", e)
+      this.loadFailed = true
+    } finally {
+      this.loading = false
+    }
+  },
+  OpenSeason(item) {
+    if (!item || !item.seasonId) return
+    if (item.current) {
+      router.back()
+      return
+    }
+    global.ui.SafeReplace({
+      uri: "pages/bangumi/detail",
+      params: { seasonId: item.seasonId, badge: item.badge || "", mediaType: this.mediaType }
+    })
+  },
+  onInit() {
+    this.LoadSeasons()
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+@import "./seasons.less";
+</style>

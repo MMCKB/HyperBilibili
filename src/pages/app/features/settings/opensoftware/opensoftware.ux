@@ -41,7 +41,7 @@ export default {
     scrclass: ""
   },
   OpenLic(lic) {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/tools/textdetail",
       params: {
         text: lic,

@@ -9,7 +9,7 @@
           <qrcode value="{{videoUrl}}" show="{{showQr}}" style="width: 218px; height: 218px"></qrcode>
         </div>
         <text class="video-title">{{ title || "视频" }}</text>
-        <text class="scan-tip">用手机扫一扫，打开视频</text>
+        <text class="scan-tip">{{ scanTip }}</text>
       </div>
       <text style="margin-top: 20px"></text>
     </scroll>
@@ -20,15 +20,19 @@
 export default {
   public: {
     bvid: "",
-    title: ""
+    title: "",
+    url: "",
+    tip: ""
   },
   private: {
     scrclass: "",
     videoUrl: "",
-    showQr: false
+    showQr: false,
+    scanTip: ""
   },
   onInit() {
-    this.videoUrl = "https://www.bilibili.com/video/" + this.bvid
+    this.videoUrl = this.url || ("https://www.bilibili.com/video/" + this.bvid)
+    this.scanTip = this.tip || "用手机扫一扫，打开视频"
   },
   onReady() {
     this.showQr = true

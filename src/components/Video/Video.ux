@@ -7,6 +7,7 @@
         <div class="vidpicture">
           <image class="vidpicture_img" style="width: {{vidpicture_style.width}} height: {{vidpicture_style.height}}"
             src="{{video.pic}}@{{onlineimg_width}}w_{{onlineimg_height}}h"></image>
+          <text class="coop-badge" if="{{isCooperation}}">合作</text>
         </div>
         <text class="vidtitle" if="{{!useColumnTitle}}">{{ video.title }}</text>
       </div>
@@ -38,15 +39,31 @@ export default {
     },
     onlineimg_width: "160",
     onlineimg_height: "100",
-    loadComp: false
+    loadComp: false,
+    openPending: false
   },
   computed: {
     stat_view() {
       return this.$app.$def.tools.formatNumber(this.video.stat.view)
+    },
+    isCooperation() {
+      const rights = this.video && this.video.rights
+      if (rights && (Number(rights.is_cooperation) === 1 || rights.is_cooperation === true)) {
+        return true
+      }
+      if (this.video && Array.isArray(this.video.staff) && this.video.staff.length > 0) {
+        return true
+      }
+      return this.video && this.video.is_cooperation === true
     }
   },
   OpenVideo(bvid) {
-    router.push({
+    if (!bvid || this.openPending) return
+    this.openPending = true
+    setTimeout(() => {
+      this.openPending = false
+    }, 1200)
+    global.ui.SafePush({
       uri: "pages/video/videodetail",
       params: {bvid}
     })
@@ -135,6 +152,19 @@ export default {
   background-color: rgba(255, 255, 255, 0);
   justify-content: center;
   align-items: center;
+  position: relative;
+}
+
+.coop-badge {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background-color: #262626cc;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ff7da8;
 }
 
 .vidpicture_img {

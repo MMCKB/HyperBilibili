@@ -80,22 +80,22 @@ export default {
     scrclass: ""
   },
   GoDonation(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/features/settings/donation"
     })
   },
   GoAbout() {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/features/settings/about"
     })
   },
   GoDebug() {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/debug/componentstest"
     })
   },
   ClearTmp() {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/features/settings/cleartmp"
     })
   },

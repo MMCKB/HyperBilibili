@@ -1,0 +1,169 @@
+<template>
+  <div class="live-card" @click="OpenRoom">
+    <div class="live-cover-wrap">
+      <image class="live-cover" src="{{coverUrl}}" alt="/common/fullgray.png"></image>
+      <div class="live-badge">
+        <text class="live-badge-text">直播中</text>
+      </div>
+      <div class="live-online" if="{{onlineText}}">
+        <text class="live-online-text">{{ onlineText }}</text>
+      </div>
+    </div>
+    <text class="live-title">{{ room.title }}</text>
+    <div class="live-meta">
+      <image class="live-avatar" src="{{avatarUrl}}" alt="/common/fullgray.png"></image>
+      <text class="live-up">{{ room.uname || "未知主播" }}</text>
+      <text class="live-area" if="{{room.area}}">{{ room.area }}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+
+export default {
+  props: ["room"],
+  data: {
+    openPending: false
+  },
+  computed: {
+    coverUrl() {
+      const cover = this.room && this.room.cover
+      if (!cover) return "/common/fullgray.png"
+      return cover.indexOf("@") === -1 ? cover + "@265w_150h" : cover
+    },
+    avatarUrl() {
+      const face = this.room && this.room.face
+      if (!face) return "/common/fullgray.png"
+      return face.indexOf("@") === -1 ? face + "@40w_40h" : face
+    },
+    onlineText() {
+      const online = this.room && Number(this.room.online)
+      if (!online) return ""
+      return this.$app.$def.tools.formatNumber(online) + "人气"
+    }
+  },
+  OpenRoom() {
+    const room = this.room || {}
+    if (!room.roomid || this.openPending) return
+    this.openPending = true
+    setTimeout(() => {
+      this.openPending = false
+    }, 1200)
+    global.ui.SafePush({
+      uri: "pages/live/detail",
+      params: {
+        roomid: room.roomid
+      }
+    })
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+
+.live-card {
+  width: 100%;
+  margin-top: 10px;
+  padding: 15px;
+  border-radius: 25px;
+  background-color: #262626af;
+  flex-direction: column;
+  align-items: center;
+}
+
+.live-cover-wrap {
+  width: 100%;
+  height: 150px;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+}
+
+.live-cover {
+  width: 265px;
+  height: 150px;
+  border-radius: 30px;
+  object-fit: cover;
+}
+
+.live-badge {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  height: 28px;
+  padding: 0px 10px;
+  border-radius: 14px;
+  background-color: #ff7da8;
+  align-items: center;
+  justify-content: center;
+}
+
+.live-badge-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.live-online {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  height: 28px;
+  padding: 0px 10px;
+  border-radius: 14px;
+  background-color: rgba(0, 0, 0, 0.65);
+  align-items: center;
+  justify-content: center;
+}
+
+.live-online-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.live-title {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 20px;
+  font-weight: 600;
+  lines: 2;
+  max-height: 56px;
+  text-overflow: ellipsis;
+}
+
+.live-meta {
+  width: 100%;
+  margin-top: 8px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.live-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: scale-down;
+}
+
+.live-up {
+  margin-left: 8px;
+  width: 170px;
+  font-size: 18px;
+  font-weight: 600;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.live-area {
+  margin-left: 8px;
+  width: 76px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #888888;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+</style>

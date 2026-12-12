@@ -1,0 +1,203 @@
+<import name="title-bar" src="@components/TitleBar/TitleBar.ux"></import>
+<import name="bangumifilterrow" src="@components/BangumiFilterRow/BangumiFilterRow.ux"></import>
+<import name="bangumiindexcard" src="@components/BangumiIndexCard/BangumiIndexCard.ux"></import>
+
+<template>
+  <div class="page">
+    <scroll scroll-y="true" class="scroll {{scrclass}}" bounces="true" @scrollbottom="LoadMore">
+      <title-bar title="{{ pageTitle }}"></title-bar>
+
+      <text class="bangumi-index-hint" if="{{!conditionLoaded && !conditionFailed}}">筛选加载中…</text>
+      <div class="bangumi-index-filters" if="{{visibleFilterRows.length}}">
+        <bangumifilterrow for="{{visibleFilterRows}}" row="{{$item}}" @select="OnFilterSelect"></bangumifilterrow>
+        <text class="bangumi-index-expand" if="{{filterRows.length > 5}}" @click="ToggleExpand">{{ expanded ? "收起" : "展开" }}</text>
+      </div>
+      <text class="bangumi-index-condition-retry" if="{{conditionFailed}}" @click="LoadCondition">筛选加载失败，点击重试</text>
+
+      <div class="bangumi-index-grid" if="{{results.length}}">
+        <div class="bangumi-index-col">
+          <bangumiindexcard for="{{listCol1}}" item="{{$item}}"></bangumiindexcard>
+        </div>
+        <div class="bangumi-index-col">
+          <bangumiindexcard for="{{listCol2}}" item="{{$item}}"></bangumiindexcard>
+        </div>
+      </div>
+
+      <text class="bangumi-index-empty" if="{{loaded && !loadFailed && !results.length}}">{{ emptyText }}</text>
+      <text class="bangumi-index-retry" if="{{loadFailed}}" @click="RetryLoad">加载失败，点击重试</text>
+      <div class="bangumi-index-more" if="{{loaded && hasMore && results.length}}" @click="LoadMore">
+        <text class="bangumi-index-more-text">加载更多</text>
+      </div>
+      <text class="bangumi-index-nomore" if="{{loaded && !hasMore && results.length}}">没有更多了</text>
+      <text style="margin-top: 25px" static></text>
+    </scroll>
+    <image class="loading-spin" style="position: absolute; margin-top: 245px"
+      if="{{loading && !results.length}}" src="/common/loading.png"></image>
+  </div>
+</template>
+
+<script>
+export default {
+  public: {
+    mediaType: "bangumi"
+  },
+  private: {
+    scrclass: "",
+    indexType: 0,
+    pageTitle: "bangumi.indexTitle",
+    emptyText: "暂无番剧",
+    orders: [],
+    filters: [],
+    selectedParams: {},
+    filterRows: [],
+    visibleFilterRows: [],
+    expanded: false,
+    conditionLoaded: false,
+    conditionLoading: false,
+    conditionFailed: false,
+    results: [],
+    listCol1: [],
+    listCol2: [],
+    page: 1,
+    pageSize: 20,
+    hasMore: true,
+    loading: false,
+    loaded: false,
+    loadFailed: false,
+    pendingReset: false
+  },
+  BuildFilterRows() {
+    const rows = []
+    if (this.orders.length) {
+      rows.push({
+        field: "order",
+        name: "排序",
+        values: this.orders.map((item) => ({ keyword: item.field, name: item.name })),
+        selected: this.selectedParams.order
+      })
+    }
+    this.filters.forEach((group) => {
+      rows.push({
+        field: group.field,
+        name: group.name,
+        values: (group.values || []).map((item) => ({
+          keyword: item.keyword,
+          name: item.name
+        })),
+        selected: this.selectedParams[group.field]
+      })
+    })
+    this.filterRows = rows
+    this.visibleFilterRows = this.expanded ? rows : rows.slice(0, 5)
+  },
+  UpdateColumns() {
+    const col1 = []
+    const col2 = []
+    this.results.forEach((item, index) => {
+      if (index % 2 === 0) col1.push(item)
+      else col2.push(item)
+    })
+    this.listCol1 = col1
+    this.listCol2 = col2
+  },
+  ToggleExpand() {
+    this.expanded = !this.expanded
+    this.visibleFilterRows = this.expanded ? this.filterRows : this.filterRows.slice(0, 5)
+  },
+  OnFilterSelect(evt) {
+    const detail = (evt && evt.detail) || {}
+    if (!detail.field) return
+    const params = Object.assign({}, this.selectedParams)
+    params[detail.field] = detail.value
+    this.selectedParams = params
+    this.BuildFilterRows()
+    this.LoadList(true)
+  },
+  async LoadCondition() {
+    if (this.conditionLoading) return
+    this.conditionLoading = true
+    this.conditionFailed = false
+    try {
+      const condition = await global.biliclient.getBangumiIndexCondition(this.indexType)
+      this.orders = (condition && condition.orders) || []
+      this.filters = (condition && condition.filters) || []
+      const params = Object.assign({}, this.selectedParams, { type: 0 })
+      if (this.indexType) params.index_type = this.indexType
+      if (this.orders.length) {
+        params.order = this.orders[0].field
+      }
+      this.filters.forEach((group) => {
+        if (group.values && group.values.length) {
+          params[group.field] = group.values[0].keyword
+        }
+      })
+      this.selectedParams = params
+      this.conditionLoaded = true
+      this.BuildFilterRows()
+      await this.LoadList(true)
+    } catch (e) {
+      global.logger.error("获取番剧索引筛选失败:", e)
+      this.conditionFailed = true
+      if (!this.loaded) {
+        await this.LoadList(true)
+      }
+    } finally {
+      this.conditionLoading = false
+    }
+  },
+  async LoadList(reset) {
+    if (this.loading) {
+      if (reset) this.pendingReset = true
+      return
+    }
+    if (!reset && !this.hasMore) return
+    this.loading = true
+    this.loadFailed = false
+    if (reset) {
+      this.page = 1
+      this.results = []
+      this.hasMore = true
+      this.loaded = false
+      this.UpdateColumns()
+    }
+    try {
+      const data = await global.biliclient.getBangumiIndex(this.page, this.pageSize, this.selectedParams)
+      this.results = this.results.concat((data && data.list) || [])
+      this.hasMore = !!(data && data.hasMore)
+      this.page++
+      this.loaded = true
+      this.UpdateColumns()
+    } catch (e) {
+      global.logger.error("获取番剧索引失败:", e)
+      this.loadFailed = true
+      this.loaded = true
+    } finally {
+      this.loading = false
+      if (this.pendingReset) {
+        this.pendingReset = false
+        this.LoadList(true)
+      }
+    }
+  },
+  LoadMore() {
+    this.LoadList(false)
+  },
+  RetryLoad() {
+    this.LoadList(this.results.length === 0)
+  },
+  onReady() {
+    this.indexType = this.mediaType === "cinema" ? 102 : 0
+    this.pageTitle = this.mediaType === "cinema" ? "cinema.indexTitle" : "bangumi.indexTitle"
+    this.emptyText = this.mediaType === "cinema" ? "暂无影视" : "暂无番剧"
+    this.selectedParams = this.indexType
+      ? { type: 0, index_type: this.indexType }
+      : { type: 0 }
+    this.LoadCondition()
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+@import "./index.less";
+</style>

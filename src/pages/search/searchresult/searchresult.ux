@@ -43,7 +43,7 @@
               <text class="listtip" static>视频</text>
             </div>
             <div style.static="width: 100%; justify-content: center" if="{{comprehensive_status.has_video_result}}" for="{{search.comprehensive_videos}}">
-              <div style="width: 77%; justify-content: center; margin-top: 5px" onclick="OpenVideo($item.bvid)">
+              <div style="width: 77%; justify-content: center; margin-top: 5px">
                 <videoshow video="{{$item}}"></videoshow>
               </div>
             </div>
@@ -55,7 +55,7 @@
         <div class="swiper_box">
           <scroll if="{{typebar_if.c2}}" class="swiper_container" scroll-y="true" @scroll="ScrollOverviewCheck">
             <div style.static="width: 100%; justify-content: center" for="{{search.videos}}">
-              <div style="width: 77%; justify-content: center; margin-top: 5px" onclick="OpenVideo($item.bvid)">
+              <div style="width: 77%; justify-content: center; margin-top: 5px">
                 <videoshow video="{{$item}}"></videoshow>
               </div>
             </div>
@@ -152,7 +152,7 @@ export default {
     this.overview_mode = ret.scrollY != 0
   },
   OpenArticle(item) {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/article/articleshow",
       params: {
         cvid: "cv" + item.id
@@ -162,7 +162,7 @@ export default {
   OpenVideo(bvid) {
     global.runGC()
     global.logger.log("[searchresult -> videodetail] open bvid: " + bvid)
-    router.push({
+    global.ui.SafePush({
       uri: "pages/video/videodetail",
       params: { bvid }
     })

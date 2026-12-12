@@ -1,0 +1,1001 @@
+<import name="title-bar" src="@components/TitleBar/TitleBar.ux"></import>
+<import name="default-button" src="@components/DefaultButton/DefaultButton.ux"></import>
+<import name="online-image" src="@components/BetterOnlineImage/BetterOnlineImage.ux"></import>
+<import name="full-screen-input" src="@components/FullScreenInput/FullScreenInput.ux"></import>
+
+<template>
+  <div class="page">
+    <scroll scroll-y="true" id="bangumiDetailScroll" class="scroll {{scrclass}}" bounces="true">
+      <title-bar title="{{ isCinema ? 'cinema.title' : 'bangumi.title' }}"></title-bar>
+
+      <online-image if="{{loaded}}" src="{{coverUrl}}" margin-top="30px" lock-size="true"
+        width="320px" height="150px" border-radius="30px" loading-anim="true"></online-image>
+      <text class="bangumi-detail-title" if="{{loaded}}">{{ detail.title }}</text>
+      <scroll scroll-x="true" class="bangumi-detail-topics" if="{{loaded}}" bounces="true">
+        <div class="bangumi-detail-topic-chip" if="{{badgeText}}">
+          <text class="bangumi-detail-topic-text">{{ badgeText }}</text>
+        </div>
+        <div class="bangumi-detail-topic-chip" if="{{scoreText}}">
+          <text class="bangumi-detail-topic-text">{{ scoreText }}</text>
+        </div>
+        <div class="bangumi-detail-topic-chip" if="{{seasonLabel}}">
+          <text class="bangumi-detail-topic-text">{{ seasonLabel }}</text>
+        </div>
+      </scroll>
+
+      <div class="bangumi-detail-statbar" if="{{loaded}}">
+        <div class="bangumi-detail-stat" if="{{viewsText}}">
+          <image class="bangumi-detail-statimg" src="/common/playcounticon.png"></image>
+          <text class="bangumi-detail-statext">{{ viewsText }}</text>
+        </div>
+        <div class="bangumi-detail-stat" style="margin-left: 10px;" if="{{followText}}">
+          <text class="bangumi-detail-statext">{{ followText }}</text>
+        </div>
+      </div>
+
+      <div class="bangumi-detail-statusrow" if="{{loaded}}">
+        <div class="bangumi-detail-status">
+          <text class="bangumi-detail-status-text">{{ statusText }}</text>
+          <text class="bangumi-detail-update-text" if="{{updateText}}">{{ updateText }}</text>
+        </div>
+        <div class="bangumi-follow-btn {{ followed ? 'bangumi-follow-btn-active' : '' }}" @click="ToggleFollow">
+          <text class="bangumi-follow-text {{ followed ? 'bangumi-follow-text-active' : '' }}">{{ followPending ? "处理中…" : (followed ? (isCinema ? "已追剧" : "已追番") : (isCinema ? "追剧" : "追番")) }}</text>
+        </div>
+      </div>
+
+      <div class="bangumi-detail-seasonbar" if="{{seasonTabs.length > 1}}">
+        <scroll scroll-x="true" class="bangumi-detail-season-scroll" bounces="true">
+          <div class="bangumi-detail-season-row">
+            <div class="bangumi-season-chip {{ $item.selected ? 'bangumi-season-chip-active' : '' }}"
+              for="{{seasonTabs}}" @click="SwitchSeason($item)">
+              <text class="bangumi-season-chip-text">{{ $item.label }}</text>
+            </div>
+          </div>
+        </scroll>
+      </div>
+
+      <scroll scroll-x="true" class="bangumi-detail-toolbar" style="margin-top: 25px" bounces="true">
+        <div class="bangumi-detail-tool" style="margin-left: 0px;" @click="OpenPlayer">
+          <image class="bangumi-detail-tool-icon" src="/common/vidtool_generatemanifest.png"></image>
+          <text class="bangumi-detail-tool-text">听视频</text>
+        </div>
+        <div class="bangumi-detail-tool" @click="LikeClick">
+          <image class="bangumi-detail-tool-icon" src="{{likesrc}}"></image>
+          <text class="bangumi-detail-tool-text">{{ likeCountText }}</text>
+        </div>
+        <div class="bangumi-detail-tool" @click="CoinClick">
+          <image class="bangumi-detail-tool-icon" src="{{coinsrc}}"></image>
+          <text class="bangumi-detail-tool-text">{{ coinCountText }}</text>
+        </div>
+        <div class="bangumi-detail-tool" @click="AddToFav">
+          <image class="bangumi-detail-tool-icon" src="{{starsrc}}"></image>
+          <text class="bangumi-detail-tool-text">{{ favoriteCountText }}</text>
+        </div>
+        <div class="bangumi-detail-tool" @click="ToggleWatchLater">
+          <image class="bangumi-detail-tool-icon" src="{{watchlatersrc}}"></image>
+          <text class="bangumi-detail-tool-text">{{ watchLaterPending ? "处理中" : (watchLaterAdded ? "已加入" : "稍后再看") }}</text>
+        </div>
+        <div class="bangumi-detail-tool" @click="OpenShare">
+          <image class="bangumi-detail-tool-icon" src="/common/bangumi_share.png"></image>
+          <text class="bangumi-detail-tool-text">分享</text>
+        </div>
+        <div class="bangumi-detail-tool" @click="OpenPhoneWatch">
+          <image class="bangumi-detail-tool-icon" src="/common/vidtool_watchonphone.png"></image>
+          <text class="bangumi-detail-tool-text">手机看</text>
+        </div>
+        <div class="bangumi-detail-tool" @click="OpenIntro">
+          <image class="bangumi-detail-tool-icon" src="/common/bangumi_info.png"></image>
+          <text class="bangumi-detail-tool-text">详情</text>
+        </div>
+      </scroll>
+
+      <default-button if="{{hasCollection}}" text="video.season" margin-top="20px" @click="OpenCollection"></default-button>
+      <default-button text="video.sendReply" margin-top="20px" @click="Reply"></default-button>
+      <image src="/common/featurebtn_replyarea.png" style="margin-top: 15px" @click="GoReplyArea()"></image>
+
+      <text class="bangumi-detail-retry" if="{{loadFailed}}" @click="LoadDetail">{{ $t("bangumi.loadFailed") }}</text>
+      <text style="margin-top: 25px" static></text>
+    </scroll>
+
+    <!-- 收藏夹选择 -->
+    <div class="popup-overlay {{favOverlayClosing ? 'popup-closing' : 'popup-entering'}}" if="{{favOverlayMounted}}">
+      <div class="popup-card {{favOverlayClosing ? '' : 'popup-panel-entering'}}" style="width: 340px; height: 380px; padding: 20px;">
+        <div class="popup-content">
+          <div class="fav-folder-header">
+            <text class="fav-folder-picker-title">选择收藏夹</text>
+            <div class="fav-folder-new" @click="OpenCreateFavFolder">
+              <text class="fav-folder-new-text">+ 新建</text>
+            </div>
+          </div>
+          <scroll scroll-y="true" class="fav-folder-list" id="bangumiFavFolderList">
+            <div class="fav-folder-item {{$item.selected ? 'fav-folder-item-selected' : ''}}"
+              for="{{favFolders}}" @click="ToggleFolder($item.id)">
+              <text class="fav-folder-checkmark">{{$item.selected ? '✓' : '○'}}</text>
+              <text class="fav-folder-name">{{$item.title}}</text>
+            </div>
+          </scroll>
+          <div class="fav-folder-buttons">
+            <div class="fav-folder-button" @click="HideFavFolderPicker">
+              <text class="fav-folder-button-text">取消</text>
+            </div>
+            <div class="fav-folder-button fav-folder-button-primary {{ favRequestPending ? 'fav-folder-button-pending' : '' }}"
+              @click="ConfirmAddToFav">
+              <text class="fav-folder-button-text fav-folder-button-primary-text">{{ favRequestPending ? "收藏中…" : "确认" }}</text>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 投币 -->
+    <div class="popup-overlay {{coinOverlayClosing ? 'popup-closing' : 'popup-entering'}}" if="{{coinOverlayMounted}}" style="z-index: 20;">
+      <div class="popup-card {{coinOverlayClosing ? '' : 'popup-panel-entering'}}" style="width: 340px; height: 380px; padding: 20px;">
+        <div class="popup-content">
+          <div class="coin-header">
+            <text class="coin-title">投币</text>
+            <text class="coin-status" if="{{coinNum > 0}}">已投 {{coinNum}} 枚</text>
+          </div>
+          <div class="coin-options">
+            <div class="coin-option {{ coinSelected === 1 ? 'coin-option-selected' : '' }} {{ coinNum >= 2 ? 'coin-option-disabled' : '' }}"
+              @click="SelectCoin(1)">
+              <div class="coin-art-row">
+                <image class="coin-art" src="/common/vidtool_coin.png"></image>
+              </div>
+            </div>
+            <div class="coin-option {{ coinSelected === 2 ? 'coin-option-selected' : '' }} {{ coinNum >= 1 ? 'coin-option-disabled' : '' }}"
+              @click="SelectCoin(2)">
+              <div class="coin-art-row">
+                <image class="coin-art" src="/common/vidtool_coin.png"></image>
+                <image class="coin-art coin-art-gap" src="/common/vidtool_coin.png"></image>
+              </div>
+            </div>
+          </div>
+          <div class="coin-like-row" @click="ToggleCoinLike">
+            <text class="coin-like-label">同时点赞</text>
+            <text class="coin-like-value">{{ hasLike ? "已点赞" : (coinWithLike ? "✓" : "○") }}</text>
+          </div>
+          <div class="coin-buttons">
+            <div class="coin-button" @click="HideCoinPicker">
+              <text class="coin-button-text">取消</text>
+            </div>
+            <div class="coin-button coin-button-primary {{ coinRequestPending ? 'coin-button-pending' : '' }}"
+              @click="ConfirmCoin">
+              <text class="coin-button-text coin-button-primary-text">{{ coinRequestPending ? "投币中…" : "投币" }}</text>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分享 -->
+    <div class="popup-overlay {{shareClosing ? 'popup-closing' : 'popup-entering'}}" if="{{shareMounted}}" style="z-index: 25;">
+      <div class="popup-card {{shareClosing ? '' : 'popup-panel-entering'}}" style="width: 340px; height: 380px; padding: 20px;">
+        <div class="popup-content">
+          <div class="share-header">
+            <text class="share-title">分享</text>
+          </div>
+          <div class="share-message" @click="OpenShareMessageInput">
+            <text class="share-message-text {{ shareMessage ? '' : 'share-message-placeholder' }}">{{ shareMessage || "写句留言，可不填" }}</text>
+          </div>
+          <div class="share-option" @click="ShareToFriends">
+            <text class="share-option-title">分享给好友</text>
+          </div>
+          <div class="share-option" @click="ShareToDynamic">
+            <text class="share-option-title">{{ sharePosting ? "发布中…" : "分享到动态" }}</text>
+          </div>
+          <div class="share-buttons">
+            <div class="share-cancel" @click="CloseShareOverlay">
+              <text class="share-cancel-text">取消</text>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <full-screen-input style="position: absolute" if="{{replymode}}" @send="SendReply"
+      @exit="ExitInput"></full-screen-input>
+    <full-screen-input style="position: absolute; z-index: 50" if="{{shareInputMode}}"
+      initial-value="{{ shareMessage }}" maxlength="100" @send="FinishShareMessageInput"
+      @exit="ExitShareMessageInput"></full-screen-input>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+import prompt from "@system.prompt"
+
+export default {
+  public: {
+    seasonId: "",
+    badge: "",
+    score: "",
+    mediaType: "bangumi"
+  },
+  private: {
+    scrclass: "",
+    activeSeasonId: "",
+    detail: {},
+    episodes: [],
+    sections: [],
+    seasons: [],
+    seasonTabs: [],
+    seasonLabel: "",
+    selectedEpisode: null,
+    loading: true,
+    loaded: false,
+    loadFailed: false,
+    followed: false,
+    followPending: false,
+    hasLike: false,
+    likePending: false,
+    coinNum: 0,
+    coinPickerVisible: false,
+    coinOverlayMounted: false,
+    coinOverlayClosing: false,
+    coinAnimTimer: 0,
+    coinSelected: 1,
+    coinWithLike: false,
+    coinRequestPending: false,
+    hasFav: false,
+    favFolderPickerVisible: false,
+    favOverlayMounted: false,
+    favOverlayClosing: false,
+    favAnimTimer: 0,
+    favFolders: [],
+    favRequestPending: false,
+    watchLaterAdded: false,
+    watchLaterPending: false,
+    likesrc: "/common/vidtool_like.png",
+    coinsrc: "/common/vidtool_coin.png",
+    starsrc: "/common/vidtool_star.png",
+    watchlatersrc: "/common/vidtool_watchlater.png",
+    replymode: false,
+    shareMounted: false,
+    shareClosing: false,
+    shareAnimTimer: 0,
+    shareMessage: "",
+    shareInputMode: false,
+    sharePosting: false
+  },
+  computed: {
+    isCinema() {
+      return this.mediaType === "cinema"
+    },
+    hasCollection() {
+      return (this.episodes && this.episodes.length > 0) ||
+        (this.sections && this.sections.length > 0)
+    },
+    coverUrl() {
+      const detail = this.detail || {}
+      const seasons = detail.seasons || []
+      let cover = ""
+      for (let i = 0; i < seasons.length; i++) {
+        if (String(seasons[i].seasonId) === String(this.activeSeasonId) && seasons[i].horizontalCover) {
+          cover = seasons[i].horizontalCover
+          break
+        }
+      }
+      if (!cover) cover = detail.cover
+      if (!cover) return "/common/fullgray.png"
+      return cover.indexOf("@") === -1 ? cover + "@320w_150h" : cover
+    },
+    badgeText() {
+      return this.badge || ""
+    },
+    scoreText() {
+      const score = (this.detail && this.detail.score) || this.score
+      return score ? score + "分" : ""
+    },
+    viewsText() {
+      const views = Number(this.detail && this.detail.views) || 0
+      return views > 0 ? this.$app.$def.tools.formatNumber(views) + "播放" : ""
+    },
+    followText() {
+      const detail = this.detail || {}
+      if (detail.followText) return detail.followText
+      const favorites = Number(detail.favorites) || 0
+      return favorites > 0
+        ? this.$app.$def.tools.formatNumber(favorites) + (this.isCinema ? "追剧" : "追番")
+        : ""
+    },
+    statusText() {
+      const detail = this.detail || {}
+      const desc = detail.newEpDesc || ""
+      if (this.isCinema) {
+        if (desc) return desc
+        return detail.isFinish ? "已完结" : "敬请期待"
+      }
+      if (desc && desc.indexOf("更新") >= 0) return desc
+      if (detail.isFinish) return desc || "已完结"
+      if (detail.newEpTitle) return "连载中 · 更新至第" + detail.newEpTitle + "话"
+      return desc || "连载中"
+    },
+    updateText() {
+      const detail = this.detail || {}
+      if (this.isCinema || detail.isFinish) return ""
+      const pub = detail.pubTimeShow || ""
+      if (!pub || pub.indexOf("敬请期待") >= 0 || pub.indexOf("年") >= 0) return ""
+      return pub + "更新"
+    },
+    likeCountText() {
+      return this.$app.$def.tools.formatNumber(Number(this.detail && this.detail.like) || 0)
+    },
+    coinCountText() {
+      return this.$app.$def.tools.formatNumber(Number(this.detail && this.detail.coin) || 0)
+    },
+    favoriteCountText() {
+      return this.$app.$def.tools.formatNumber(Number(this.detail && this.detail.favorite) || 0)
+    }
+  },
+  NormalizeImage(url) {
+    if (typeof url !== "string" || !url) return ""
+    if (url.indexOf("//") === 0) return "https:" + url
+    if (url.indexOf("http://") === 0) return "https://" + url.slice(7)
+    return url
+  },
+  BuildSeasonLabel(season, index) {
+    const title = String((season && season.title) || "").trim()
+    if (title) return title
+    return "第" + (index + 1) + (this.isCinema ? "部" : "季")
+  },
+  BuildSeasonTabs() {
+    this.seasonTabs = this.seasons.map((season, index) => ({
+      seasonId: season.seasonId,
+      label: this.BuildSeasonLabel(season, index),
+      selected: String(season.seasonId) === String(this.activeSeasonId)
+    }))
+    const current = this.seasonTabs.find((item) => item.selected)
+    this.seasonLabel = current ? current.label : ""
+  },
+  UpdateToolbarStatus() {
+    this.likesrc = this.hasLike ? "/common/vidtool_liked.png" : "/common/vidtool_like.png"
+    this.coinsrc = this.coinNum > 0 ? "/common/vidtool_coined.png" : "/common/vidtool_coin.png"
+    this.starsrc = this.hasFav ? "/common/vidtool_stared.png" : "/common/vidtool_star.png"
+    this.watchlatersrc = this.watchLaterAdded ? "/common/vidtool_watchlatered.png" : "/common/vidtool_watchlater.png"
+  },
+  async LoadDetail() {
+    if (!this.activeSeasonId) {
+      this.loadFailed = true
+      this.loading = false
+      return
+    }
+    this.loading = true
+    this.loadFailed = false
+    try {
+      const detail = await global.biliclient.getBangumiDetail(this.activeSeasonId)
+      this.detail = detail || {}
+      this.episodes = detail.episodes || []
+      this.sections = detail.sections || []
+      this.seasons = detail.seasons || []
+      this.selectedEpisode = this.episodes.length
+        ? (detail.isFinish ? this.episodes[0] : this.episodes[this.episodes.length - 1])
+        : null
+      this.BuildSeasonTabs()
+      this.followed = !!detail.followed
+      this.hasFav = !!detail.favored
+      this.loaded = true
+      this.UpdateToolbarStatus()
+      this.LoadFollowState()
+      this.LoadCommunityState()
+      this.LoadWatchLaterState()
+    } catch (e) {
+      global.logger.error("获取番剧详情失败:", e)
+      this.loadFailed = true
+    } finally {
+      this.loading = false
+    }
+  },
+  async LoadFollowState() {
+    if (!this.activeSeasonId || !global.biliclient || !global.biliclient.biliJct) return
+    try {
+      const state = await global.biliclient.getBangumiSeasonStatus(this.activeSeasonId)
+      if (state && state.followed !== undefined) {
+        this.followed = !!state.followed
+      }
+    } catch (e) {
+      global.logger.log("获取追番状态失败:", e)
+    }
+  },
+  async LoadCommunityState() {
+    const episode = this.selectedEpisode
+    if (!episode || !episode.epId) return
+    let communityLoaded = false
+    try {
+      const state = await global.biliclient.getBangumiCommunity(episode.epId)
+      this.hasLike = !!state.like
+      this.coinNum = Number(state.coinNumber) || 0
+      this.hasFav = !!state.favorite
+      communityLoaded = true
+    } catch (e) {
+      global.logger.log("获取番剧互动状态失败（未登录时正常）:", e)
+    }
+    if (global.biliclient && global.biliclient.biliJct) {
+      // 社区接口偶发失败时，用视频点赞/投币状态兜底
+      if (!communityLoaded && episode.aid) {
+        try {
+          this.hasLike = !!(await global.biliclient.isBangumiLikedByAID(episode.aid))
+        } catch (e) {}
+        try {
+          this.coinNum = Number(await global.biliclient.isBangumiCoinedByAID(episode.aid)) || 0
+        } catch (e) {}
+      }
+      // 收藏状态以收藏夹接口为准，避免社区接口不返回 favorite
+      try {
+        const data = await global.biliclient.getUserFavouriteFoldersWithResourceState(
+          global.biliclient.accountInfo.mid,
+          episode.epId,
+          24
+        )
+        const list = (data && data.list) || []
+        if (list.length) {
+          this.hasFav = list.some((folder) => Number(folder.fav_state) === 1)
+        }
+      } catch (e) {}
+    }
+    this.UpdateToolbarStatus()
+  },
+  async LoadWatchLaterState() {
+    const episode = this.selectedEpisode
+    if (!episode || !episode.bvid) return
+    try {
+      const data = await global.biliclient.getWatchLaterList(1, 20)
+      const list = (data && (data.list || data)) || []
+      this.watchLaterAdded = list.some((item) => {
+        return String(item && item.bvid || "") === episode.bvid ||
+          (episode.aid && String(item && item.aid || "") === episode.aid)
+      })
+      this.UpdateToolbarStatus()
+    } catch (e) {
+      global.logger.log("获取稍后再看状态失败（未登录时正常）:", e)
+    }
+  },
+  ResetDetailScroll() {
+    if (!this.$nextTick || !this.$element) return
+    this.$nextTick(() => {
+      const scroller = this.$element("bangumiDetailScroll")
+      if (scroller && scroller.scrollTo) {
+        scroller.scrollTo({ top: 0 })
+      }
+    })
+  },
+  SwitchSeason(tab) {
+    if (!tab || !tab.seasonId || String(tab.seasonId) === String(this.activeSeasonId)) return
+    // 在当前页切换季度，不重新 push 新页面，避免合集嵌套返回异常
+    this.activeSeasonId = String(tab.seasonId)
+    this.detail = {}
+    this.episodes = []
+    this.sections = []
+    this.seasons = []
+    this.seasonTabs = []
+    this.seasonLabel = ""
+    this.selectedEpisode = null
+    this.loaded = false
+    this.loadFailed = false
+    this.followed = false
+    this.hasLike = false
+    this.coinNum = 0
+    this.hasFav = false
+    this.watchLaterAdded = false
+    this.UpdateToolbarStatus()
+    this.LoadDetail()
+    this.ResetDetailScroll()
+  },
+  async ToggleFollow() {
+    if (this.followPending) return
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: this.isCinema ? "请先登录后再追剧" : "请先登录后再追番" })
+      return
+    }
+    this.followPending = true
+    try {
+      const result = this.followed
+        ? await global.biliclient.unfollowBangumi(this.activeSeasonId)
+        : await global.biliclient.followBangumi(this.activeSeasonId)
+      if (result && Number(result.code) === 0) {
+        this.followed = !this.followed
+        const action = this.isCinema ? "追剧" : "追番"
+        prompt.showToast({ message: this.followed ? action + "成功" : "已取消" + action })
+      } else {
+        prompt.showToast({ message: result ? (result.message || "操作失败，请重试") : "操作失败，请重试" })
+      }
+    } catch (e) {
+      global.logger.error("追番/追剧操作失败:", e)
+      prompt.showToast({ message: "操作失败，请重试" })
+    } finally {
+      this.followPending = false
+    }
+  },
+  async LikeClick() {
+    const episode = this.selectedEpisode
+    if (!episode || !episode.aid || this.likePending) return
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: "请先登录后再点赞" })
+      return
+    }
+    this.likePending = true
+    try {
+      const result = await global.biliclient.likeBangumiEpisode(episode.aid, this.hasLike ? 2 : 1)
+      const code = result ? Number(result.code) : -1
+      if (code === 0 || code === 65006 || code === 65004) {
+        const targetLiked = code === 65006 ? true : (code === 65004 ? false : !this.hasLike)
+        if (targetLiked !== this.hasLike) {
+          this.hasLike = targetLiked
+          this.detail = Object.assign({}, this.detail, {
+            like: Math.max(0, (Number(this.detail.like) || 0) + (this.hasLike ? 1 : -1))
+          })
+        }
+        this.UpdateToolbarStatus()
+        let message = this.hasLike ? "点赞成功" : "已取消赞"
+        if (code === 65006) message = "已经赞过了"
+        if (code === 65004) message = "当前未点赞"
+        prompt.showToast({ message })
+      } else {
+        prompt.showToast({ message: result ? (result.message || "点赞失败，请重试") : "点赞失败，请重试" })
+      }
+    } catch (e) {
+      global.logger.error("番剧点赞失败:", e)
+      prompt.showToast({ message: "点赞失败，请重试" })
+    } finally {
+      this.likePending = false
+    }
+  },
+  CoinClick() {
+    if (this.coinRequestPending) return
+    if (!this.selectedEpisode || !this.selectedEpisode.aid) {
+      prompt.showToast({ message: "暂无可投币的剧集" })
+      return
+    }
+    if (this.coinNum >= 2) {
+      prompt.showToast({ message: "已经投过 2 枚硬币了" })
+      return
+    }
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: "请先登录后再投币" })
+      return
+    }
+    this.coinSelected = 1
+    this.coinWithLike = false
+    this.ShowCoinOverlay()
+  },
+  ShowCoinOverlay() {
+    clearTimeout(this.coinAnimTimer)
+    this.coinPickerVisible = true
+    if (this.coinOverlayMounted && !this.coinOverlayClosing) return
+    this.coinOverlayClosing = false
+    this.coinOverlayMounted = true
+  },
+  CloseCoinOverlay() {
+    clearTimeout(this.coinAnimTimer)
+    this.coinPickerVisible = false
+    if (!this.coinOverlayMounted) return
+    this.coinOverlayClosing = true
+    this.coinAnimTimer = setTimeout(() => {
+      this.coinOverlayMounted = false
+      this.coinOverlayClosing = false
+    }, 180)
+  },
+  HideCoinPicker() {
+    if (this.coinRequestPending) return
+    this.CloseCoinOverlay()
+  },
+  SelectCoin(count) {
+    if (this.coinRequestPending) return
+    if (count === 2 && this.coinNum >= 1) return
+    if (count === 1 && this.coinNum >= 2) return
+    this.coinSelected = count
+  },
+  ToggleCoinLike() {
+    if (this.coinRequestPending || this.hasLike) return
+    this.coinWithLike = !this.coinWithLike
+  },
+  ConfirmCoin() {
+    if (this.coinRequestPending || !this.coinPickerVisible) return
+    this.PayCoin(this.coinSelected, this.coinWithLike)
+  },
+  async PayCoin(count, withLike) {
+    if (this.coinRequestPending) return
+    if (this.coinNum >= 2) return
+    if (count === 2 && this.coinNum >= 1) {
+      prompt.showToast({ message: "已投过币，只能再补 1 枚" })
+      return
+    }
+    const episode = this.selectedEpisode
+    if (!episode || !episode.aid) return
+    this.coinRequestPending = true
+    try {
+      const result = await global.biliclient.coinBangumiEpisode(episode.aid, count, withLike ? 1 : 0)
+      if (!result || Number(result.code) !== 0) {
+        prompt.showToast({
+          message: result ? `投币失败，错误代码：${result.code} 原因：${result.message}` : "投币失败，请重试",
+          duration: 4000
+        })
+        return
+      }
+      this.coinNum = Math.min(2, this.coinNum + count)
+      if (withLike && result.data && result.data.like) this.hasLike = true
+      this.detail = Object.assign({}, this.detail, {
+        coin: (Number(this.detail.coin) || 0) + count
+      })
+      this.UpdateToolbarStatus()
+      if (this.coinOverlayMounted) this.CloseCoinOverlay()
+      prompt.showToast({ message: withLike && result.data && result.data.like ? "投币成功，已同时点赞" : "投币成功" })
+    } catch (e) {
+      global.logger.error("投币失败:", e)
+      prompt.showToast({ message: "投币失败，请重试" })
+    } finally {
+      this.coinRequestPending = false
+    }
+  },
+  async AddToFav() {
+    if (this.hasFav) {
+      await this.ConfirmUnstarAll()
+    } else {
+      await this.ShowFavFolderPicker()
+    }
+  },
+  async ShowFavFolderPicker() {
+    const episode = this.selectedEpisode
+    if (!episode || !episode.epId) return
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: "请先登录后再收藏" })
+      return
+    }
+    try {
+      const data = await global.biliclient.getUserFavouriteFoldersWithResourceState(
+        global.biliclient.accountInfo.mid,
+        episode.epId,
+        24
+      )
+      const list = (data && data.list) || []
+      this.favFolders = list.map((folder) => ({
+        id: folder.id,
+        title: folder.title,
+        selected: Number(folder.fav_state) === 1
+      }))
+      if (!this.favFolders.length) {
+        prompt.showToast({ message: "没有可用的收藏夹，请先在手机上创建" })
+        return
+      }
+      this.ShowFavFolderOverlay()
+    } catch (e) {
+      global.logger.error("获取收藏夹列表失败:", e)
+      prompt.showToast({ message: "获取收藏夹列表失败，请重试" })
+    }
+  },
+  ShowFavFolderOverlay() {
+    clearTimeout(this.favAnimTimer)
+    this.favFolderPickerVisible = true
+    if (this.favOverlayMounted && !this.favOverlayClosing) return
+    this.favOverlayClosing = false
+    this.favOverlayMounted = true
+  },
+  CloseFavFolderOverlay() {
+    clearTimeout(this.favAnimTimer)
+    this.favFolderPickerVisible = false
+    if (!this.favOverlayMounted) return
+    this.favOverlayClosing = true
+    this.favAnimTimer = setTimeout(() => {
+      this.favOverlayMounted = false
+      this.favOverlayClosing = false
+    }, 180)
+  },
+  HideFavFolderPicker() {
+    if (this.favRequestPending) return
+    this.CloseFavFolderOverlay()
+  },
+  ToggleFolder(folderId) {
+    if (this.favRequestPending || !this.favFolderPickerVisible) return
+    this.favFolders = this.favFolders.map((folder) => {
+      if (folder.id === folderId) {
+        return Object.assign({}, folder, { selected: !folder.selected })
+      }
+      return folder
+    })
+  },
+  async ConfirmAddToFav() {
+    if (this.favRequestPending || !this.favFolderPickerVisible) return
+    const episode = this.selectedEpisode
+    if (!episode || !episode.epId) return
+    const selectedIds = this.favFolders.filter((folder) => folder.selected).map((folder) => String(folder.id))
+    if (selectedIds.length === 0) {
+      prompt.showToast({ message: "未选择任何收藏夹" })
+      return
+    }
+    this.favRequestPending = true
+    try {
+      const result = await global.biliclient.dealFavouriteResource(episode.epId, 24, selectedIds, [])
+      const success = Number(result) === 0
+      prompt.showToast({ message: success ? "收藏成功" : "收藏失败，请重试，或重新登录后再试" })
+      if (success) {
+        this.hasFav = true
+        this.detail = Object.assign({}, this.detail, {
+          favorite: (Number(this.detail.favorite) || 0) + 1
+        })
+        this.UpdateToolbarStatus()
+        this.CloseFavFolderOverlay()
+      }
+    } catch (e) {
+      global.logger.error("收藏失败:", e)
+      prompt.showToast({ message: "收藏失败，请重试" })
+    } finally {
+      this.favRequestPending = false
+    }
+  },
+  async ConfirmUnstarAll() {
+    const episode = this.selectedEpisode
+    if (!episode || !episode.epId) return
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: "请先登录后再收藏" })
+      return
+    }
+    try {
+      const data = await global.biliclient.getUserFavouriteFoldersWithResourceState(
+        global.biliclient.accountInfo.mid,
+        episode.epId,
+        24
+      )
+      const list = (data && data.list) || []
+      const folderIds = list.filter((folder) => Number(folder.fav_state) === 1).map((folder) => String(folder.id))
+      if (folderIds.length === 0) {
+        prompt.showToast({ message: "该剧集未被收藏" })
+        return
+      }
+      const result = await global.biliclient.dealFavouriteResource(episode.epId, 24, [], folderIds)
+      if (Number(result) === 0) {
+        this.hasFav = false
+        this.detail = Object.assign({}, this.detail, {
+          favorite: Math.max(0, (Number(this.detail.favorite) || 0) - 1)
+        })
+        this.UpdateToolbarStatus()
+        prompt.showToast({ message: "取消收藏成功" })
+      } else {
+        prompt.showToast({ message: "取消收藏失败，请重试" })
+      }
+    } catch (e) {
+      global.logger.error("取消收藏失败:", e)
+      prompt.showToast({ message: "取消收藏失败，请重试" })
+    }
+  },
+  OpenCreateFavFolder() {
+    if (this.favRequestPending || !this.favFolderPickerVisible) return
+    const episode = this.selectedEpisode
+    if (!episode || !episode.bvid) return
+    global.createdFavFolderResult = null
+    global.ui.SafePush({
+      uri: "pages/folders/createfolder",
+      params: { bvid: episode.bvid }
+    })
+  },
+  ConsumeCreatedFavFolder() {
+    const result = global.createdFavFolderResult
+    const episode = this.selectedEpisode
+    if (!result || !episode || String(result.bvid) !== String(episode.bvid)) return
+    global.createdFavFolderResult = null
+    const folder = result.folder
+    if (!folder || !folder.id) return
+    const existing = this.favFolders.filter((item) => item.id !== folder.id)
+    this.favFolders = [{ id: folder.id, title: folder.title, selected: true }].concat(existing)
+    this.ShowFavFolderOverlay()
+    prompt.showToast({ message: "创建成功" })
+  },
+  async ToggleWatchLater() {
+    const episode = this.selectedEpisode
+    if (!episode || !episode.aid || this.watchLaterPending) return
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: "请先登录后再使用稍后再看" })
+      return
+    }
+    this.watchLaterPending = true
+    try {
+      const result = this.watchLaterAdded
+        ? await global.biliclient.removeWatchLater(episode.aid)
+        : await global.biliclient.addBangumiWatchLater(episode.aid)
+      if (result && Number(result.code) === 0) {
+        this.watchLaterAdded = !this.watchLaterAdded
+        this.UpdateToolbarStatus()
+        prompt.showToast({ message: this.watchLaterAdded ? "已加入稍后再看" : "已从稍后再看移除" })
+      } else {
+        prompt.showToast({ message: result ? (result.message || "操作失败，请重试") : "操作失败，请重试" })
+      }
+    } catch (e) {
+      global.logger.error("番剧稍后再看操作失败:", e)
+      prompt.showToast({ message: "操作失败，请重试" })
+    } finally {
+      this.watchLaterPending = false
+    }
+  },
+  OpenPlayer() {
+    const episode = this.selectedEpisode
+    if (!episode || !episode.bvid) {
+      prompt.showToast({ message: "暂无可播放的剧集" })
+      return
+    }
+    global.ui.SafePush({ uri: "pages/video/player", params: { bvid: episode.bvid } })
+  },
+  OpenIntro() {
+    global.ui.SafePush({
+      uri: "pages/tools/textdetail",
+      params: {
+        titletext: this.isCinema ? "影视详情" : "番剧详情",
+        text: (this.detail && this.detail.evaluate) || "暂无简介"
+      }
+    })
+  },
+  OpenPhoneWatch() {
+    if (!this.activeSeasonId) return
+    global.ui.SafePush({
+      uri: "pages/video/phonewatch",
+      params: {
+        url: "https://www.bilibili.com/bangumi/play/ss" + this.activeSeasonId,
+        title: (this.detail && this.detail.title) || (this.isCinema ? "影视" : "番剧"),
+        tip: this.isCinema ? "用手机扫一扫，打开影视" : "用手机扫一扫，打开番剧"
+      }
+    })
+  },
+  OpenCollection() {
+    global.ui.SafePush({
+      uri: "pages/bangumi/episodes",
+      params: { seasonId: this.activeSeasonId, mediaType: this.mediaType }
+    })
+  },
+  GoReplyArea() {
+    global.ui.SafePush({
+      uri: "pages/reply/replys",
+      params: {
+        type: 1,
+        oid: String(this.activeSeasonId),
+        replycount: Number(this.detail && this.detail.reply) || 0
+      }
+    })
+  },
+  Reply() {
+    this.replymode = true
+  },
+  ExitInput() {
+    this.replymode = false
+  },
+  async SendReply(evt) {
+    this.replymode = false
+    if (!evt.detail.content || evt.detail.content.length === 0) {
+      prompt.showToast({ message: "评论内容不得为空！", duration: 2000 })
+      return
+    }
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: "请先登录后再评论" })
+      return
+    }
+    try {
+      const result = await global.biliclient.GiveReply(1, String(this.activeSeasonId), evt.detail.content)
+      const message = result.code === 0 ? "发送成功" : `发送失败，错误代码：${result.code} 原因：${result.message}`
+      prompt.showToast({ message, duration: result.code === 0 ? 2000 : 4000 })
+    } catch (e) {
+      global.logger.error("发送评论失败:", e)
+      prompt.showToast({ message: "发送失败，请重试" })
+    }
+  },
+  OpenShare() {
+    clearTimeout(this.shareAnimTimer)
+    this.shareMounted = true
+    this.shareClosing = false
+    this.sharePosting = false
+    this.shareMessage = ""
+    this.shareInputMode = false
+  },
+  OpenShareMessageInput() {
+    if (this.sharePosting) return
+    this.shareInputMode = true
+  },
+  FinishShareMessageInput(evt) {
+    this.shareInputMode = false
+    this.shareMessage = evt.detail.content
+  },
+  ExitShareMessageInput() {
+    this.shareInputMode = false
+  },
+  CloseShareOverlay() {
+    clearTimeout(this.shareAnimTimer)
+    if (!this.shareMounted || this.sharePosting) return
+    this.shareInputMode = false
+    this.shareClosing = true
+    this.shareAnimTimer = setTimeout(() => {
+      this.shareMounted = false
+      this.shareClosing = false
+    }, 180)
+  },
+  ShareToFriends() {
+    const seasonId = this.detail.seasonId || this.activeSeasonId
+    if (!seasonId || this.sharePosting) return
+    clearTimeout(this.shareAnimTimer)
+    this.shareMounted = false
+    this.shareClosing = false
+    this.shareInputMode = false
+    global.ui.SafePush({
+      uri: "pages/message/dmlist",
+      params: {
+        shareBangumiId: seasonId,
+        shareBangumiTitle: this.detail.title || (this.isCinema ? "影视" : "番剧"),
+        shareBangumiKind: this.isCinema ? "影视" : "番剧",
+        shareBangumiUrl: "https://www.bilibili.com/bangumi/play/ss" + seasonId,
+        shareMessage: this.shareMessage.trim()
+      }
+    })
+  },
+  async ShareToDynamic() {
+    if (this.sharePosting) return
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      prompt.showToast({ message: "请先登录后再分享" })
+      return
+    }
+    const episode = this.selectedEpisode
+    if (!episode || !episode.bvid) {
+      prompt.showToast({ message: "暂无可分享的剧集" })
+      return
+    }
+    this.sharePosting = true
+    try {
+      const title = (this.detail.title || "番剧") + " " + (episode.title || "")
+      const result = await global.biliclient.createShareDynamic(episode.bvid, title, episode.aid, this.shareMessage.trim())
+      if (result && Number(result.code) === 0) {
+        this.sharePosting = false
+        this.CloseShareOverlay()
+        prompt.showToast({ message: "已分享到动态" })
+      } else {
+        this.sharePosting = false
+        prompt.showToast({
+          message: result ? `分享失败，错误代码：${result.code} 原因：${result.message}` : "分享失败，请重试",
+          duration: 3000
+        })
+      }
+    } catch (e) {
+      this.sharePosting = false
+      global.logger.error("分享到动态失败:", e)
+      prompt.showToast({ message: "分享失败，请重试" })
+    }
+  },
+  onInit() {
+    this.activeSeasonId = String(this.seasonId || "")
+    this.LoadDetail()
+  },
+  onShow() {
+    this.ConsumeCreatedFavFolder()
+  },
+  onReady() {
+    this.$options.onBackPress = () => {
+      if (this.replymode) {
+        this.replymode = false
+        return true
+      }
+      if (this.shareInputMode) {
+        this.shareInputMode = false
+        return true
+      }
+      if (this.shareMounted) {
+        this.CloseShareOverlay()
+        return true
+      }
+      if (this.coinOverlayMounted) {
+        this.HideCoinPicker()
+        return true
+      }
+      if (this.favOverlayMounted) {
+        this.HideFavFolderPicker()
+        return true
+      }
+      global.ui.OnBackPressTriggered()
+      return true
+    }
+  },
+  onDestroy() {
+    clearTimeout(this.shareAnimTimer)
+    clearTimeout(this.coinAnimTimer)
+    clearTimeout(this.favAnimTimer)
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+@import "@less/popup.less";
+@import "@less/share-popup.less";
+@import "./detail.less";
+</style>

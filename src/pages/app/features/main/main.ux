@@ -1,12 +1,15 @@
 <import name="switch-bar" src="@components/SwitchBar/SwitchBar.ux"></import>
 <import name="videoshow" src="@components/Video/Video.ux"></import>
+<import name="livecard" src="@components/LiveCard/LiveCard.ux"></import>
+<import name="bangumicard" src="@components/BangumiCard/BangumiCard.ux"></import>
 
 <template>
   <div class="page">
     <image style="position: absolute; left: 0px" src="{{getBgImg}}"></image>
     <scroll scroll-y="true" id="mainscroll" class="scroll {{scrclass}}" bounces="true">
-      <switch-bar title="main.title"></switch-bar>
-      <!-- 首页标签页：推荐 / 热门 / 分区 -->
+      <switch-bar title="main.title" action-text="{{ current_tab == 4 || current_tab == 5 ? 'main.bangumiIndex' : '' }}"
+        @action-click="OpenBangumiIndex"></switch-bar>
+      <!-- 首页标签页：推荐 / 热门 / 分区 / 直播 / 番剧 -->
       <div class="typebar">
         <div class="typetab" @click="SwitchTab(0)">
           <text class="typetext" style="color: {{typebar_colors.c1}};">{{ $t("main.recommend") }}</text>
@@ -16,6 +19,15 @@
         </div>
         <div class="typetab" @click="SwitchTab(2)">
           <text class="typetext" style="color: {{typebar_colors.c3}};">{{ $t("main.region") }}</text>
+        </div>
+        <div class="typetab" @click="SwitchTab(3)">
+          <text class="typetext" style="color: {{typebar_colors.c4}};">{{ $t("main.live") }}</text>
+        </div>
+        <div class="typetab" @click="SwitchTab(4)">
+          <text class="typetext" style="color: {{typebar_colors.c5}};">{{ $t("main.bangumi") }}</text>
+        </div>
+        <div class="typetab" @click="SwitchTab(5)">
+          <text class="typetext" style="color: {{typebar_colors.c6}};">{{ $t("main.cinema") }}</text>
         </div>
       </div>
       <text class="tip">{{ funnytip }}</text>
@@ -67,6 +79,99 @@
         <videoshow if="{{show_zone_div}}" for="{{zone_vids}}" video="{{$item}}"></videoshow>
         <text style="margin-top: 25px" static></text>
       </div>
+
+      <!-- 直播首页：我的关注 / 标签 / 原有直播列表 -->
+      <div class="live_home" if="{{current_tab == 3 && show_live_div}}">
+        <div class="live_section_head">
+          <text class="live_section_title">我的关注</text>
+          <text class="live_section_count" if="{{live_follow_count > 0}}">{{ live_follow_count }}人正在直播</text>
+          <text class="live_section_more" if="{{live_follow_rooms.length}}" @click="OpenLiveFollowing">更多</text>
+        </div>
+        <scroll scroll-x="true" class="live_follow_scroll" if="{{live_follow_rooms.length}}" bounces="true">
+          <div class="live_follow_row">
+            <div class="live_follow_item" for="{{live_follow_rooms}}" @click="OpenLiveRoom($item)">
+              <div class="live_follow_avatar_wrap">
+                <image class="live_follow_avatar" style="width: 54px; height: 54px; border-radius: 50%; object-fit: cover;" src="{{FollowAvatar($item.face)}}" alt="/common/fullgray.png"></image>
+              </div>
+              <text class="live_follow_name">{{ $item.uname }}</text>
+            </div>
+            <div class="live_follow_more_tile" if="{{live_follow_count > live_follow_rooms.length}}" @click="OpenLiveFollowing">
+              <image class="live_follow_more_arrow" src="/common/arrow_right.png"></image>
+            </div>
+          </div>
+        </scroll>
+        <text class="live_section_empty" if="{{live_follow_loaded && !live_follow_rooms.length}}">暂无关注的主播正在直播</text>
+
+        <div class="live_area_bar">
+          <scroll scroll-x="true" class="live_area_scroll" bounces="true">
+            <div class="live_area_row">
+              <div class="live_area_chip {{activeLiveGroupId === $item.id ? 'live_area_chip_active' : ''}}"
+                for="{{live_groups}}" @click="SelectLiveGroup($item)">
+                <text class="live_area_chip_text">{{ $item.name }}</text>
+              </div>
+            </div>
+          </scroll>
+          <div class="live_area_all" @click="OpenLiveTags">
+            <image class="live_area_all_icon" src="/common/live_tags.png"></image>
+          </div>
+        </div>
+
+        <div class="live_rooms">
+          <livecard for="{{live_rooms}}" room="{{$item}}"></livecard>
+        </div>
+        <text style="margin-top: 25px" static></text>
+      </div>
+      <div class="empty_tip_wrap" if="{{current_tab == 3 && show_live_div && live_loaded && !live_rooms.length}}">
+        <text class="empty-tip">{{ $t("main.liveEmpty") }}</text>
+      </div>
+
+      <!-- 番剧首页：我的追番 / 推荐列表 -->
+      <div class="bangumi_home" if="{{current_tab == 4 && show_bangumi_div}}">
+        <div class="bangumi_section_head" if="{{bangumi_follow_rooms.length}}">
+          <text class="bangumi_section_title">{{ $t("main.bangumiFollowing") }}</text>
+          <text class="bangumi_section_count" if="{{bangumi_follow_count > 0}}">{{ bangumi_follow_count }}部</text>
+        </div>
+        <scroll scroll-x="true" class="bangumi_follow_scroll" if="{{bangumi_follow_rooms.length}}" bounces="true">
+          <div class="bangumi_follow_row">
+            <div class="bangumi_follow_item" for="{{bangumi_follow_rooms}}" @click="OpenBangumi($item)">
+              <image class="bangumi_follow_cover" src="{{ BangumiCover($item.cover) }}"
+                alt="/common/fullgray.png"></image>
+              <text class="bangumi_follow_name">{{ $item.title }}</text>
+            </div>
+          </div>
+        </scroll>
+
+        <div class="bangumi_list">
+          <bangumicard for="{{bangumi_list}}" item="{{$item}}"></bangumicard>
+          <text class="bangumi_retry" if="{{bangumi_load_failed}}" @click="RetryBangumi">{{ $t("bangumi.loadFailed") }}</text>
+          <text class="bangumi_empty" if="{{bangumi_loaded && !bangumi_list.length}}">{{ $t("main.bangumiEmpty") }}</text>
+        </div>
+        <text style="margin-top: 25px" static></text>
+      </div>
+
+      <!-- 影视首页：我的追剧 / 推荐列表 -->
+      <div class="bangumi_home" if="{{current_tab == 5 && show_cinema_div}}">
+        <div class="bangumi_section_head" if="{{cinema_follow_rooms.length}}">
+          <text class="bangumi_section_title">{{ $t("main.cinemaFollowing") }}</text>
+          <text class="bangumi_section_count" if="{{cinema_follow_count > 0}}">{{ cinema_follow_count }}部</text>
+        </div>
+        <scroll scroll-x="true" class="bangumi_follow_scroll" if="{{cinema_follow_rooms.length}}" bounces="true">
+          <div class="bangumi_follow_row">
+            <div class="bangumi_follow_item" for="{{cinema_follow_rooms}}" @click="OpenCinema($item)">
+              <image class="bangumi_follow_cover" src="{{ BangumiCover($item.cover) }}"
+                alt="/common/fullgray.png"></image>
+              <text class="bangumi_follow_name">{{ $item.title }}</text>
+            </div>
+          </div>
+        </scroll>
+
+        <div class="bangumi_list">
+          <bangumicard for="{{cinema_list}}" item="{{$item}}"></bangumicard>
+          <text class="bangumi_retry" if="{{cinema_load_failed}}" @click="RetryCinema">{{ $t("bangumi.loadFailed") }}</text>
+          <text class="bangumi_empty" if="{{cinema_loaded && !cinema_list.length}}">{{ $t("main.cinemaEmpty") }}</text>
+        </div>
+        <text style="margin-top: 25px" static></text>
+      </div>
     </scroll>
     <div style="position: absolute; bottom: 0px" @click="Refresh()" if="{{current_tab != 2 || zone_selected}}">
       <image src="/common/main_floatingrefresh.png" static></image>
@@ -84,6 +189,9 @@
 
 <script>
 import prompt from "@system.prompt"
+import router from "@system.router"
+import storage from "@system.storage"
+import { LIVE_TAG_OPTIONS, LIVE_TAGS_STORAGE_KEY, GetSelectedLiveTags, ParseStoredLiveTags } from "@src/livetools.ts"
 
 export default {
   private: {
@@ -92,7 +200,10 @@ export default {
     typebar_colors: {
       c1: "#0851ac",
       c2: "#919191",
-      c3: "#919191"
+      c3: "#919191",
+      c4: "#919191",
+      c5: "#919191",
+      c6: "#919191"
     },
     // 初始化推荐视频数组为空，后续采用原地更新方式
     recommend_vids: [],
@@ -101,6 +212,34 @@ export default {
     show_popular_div: false,
     popular_loaded: false,
     popular_pn: 1,
+    live_rooms: [],
+    live_groups: [],
+    activeLiveGroupId: "0_0",
+    activeLiveParentAreaId: 0,
+    activeLiveAreaId: 0,
+    live_follow_rooms: [],
+    live_follow_count: 0,
+    live_follow_loaded: false,
+    live_follow_loading: false,
+    show_live_div: false,
+    live_loaded: false,
+    live_loading: false,
+    bangumi_list: [],
+    bangumi_follow_rooms: [],
+    bangumi_follow_count: 0,
+    show_bangumi_div: false,
+    bangumi_loaded: false,
+    bangumi_loading: false,
+    bangumi_follow_loading: false,
+    bangumi_load_failed: false,
+    cinema_list: [],
+    cinema_follow_rooms: [],
+    cinema_follow_count: 0,
+    show_cinema_div: false,
+    cinema_loaded: false,
+    cinema_loading: false,
+    cinema_follow_loading: false,
+    cinema_load_failed: false,
     zone_selected: false,
     zone_rid: -1,
     zone_name: "",
@@ -122,7 +261,67 @@ export default {
       return this.$app.$def.bgimg.GetBackgroundImageSrc();
     }
   },
-  // 分区排行榜入口（rid 与 B 站排行榜分区一致，0 为全站）
+  // 直播页顶部可编辑标签：本地缓存先显示，登录后以云端常用标签为准
+  ApplyLiveTags(tags) {
+    const recommended = { id: "0_0", name: "推荐", parentAreaId: 0, areaId: 0 }
+    const selected = (Array.isArray(tags) ? tags : []).filter((tag) => tag && tag.id && tag.id !== "0_0")
+    this.live_groups = [recommended].concat(selected)
+    const activeStillShown = this.live_groups.some((tag) => tag.id === this.activeLiveGroupId)
+    if (!activeStillShown) {
+      this.activeLiveGroupId = "0_0"
+      this.activeLiveParentAreaId = 0
+      this.activeLiveAreaId = 0
+      if (this.current_tab == 3 && this.live_loaded) {
+        this.GetLiveRooms(0, 0)
+      }
+    }
+  },
+  SaveLocalLiveTags(tags) {
+    storage.set({
+      key: LIVE_TAGS_STORAGE_KEY,
+      value: JSON.stringify(tags)
+    })
+  },
+  async LoadServerLiveTags() {
+    if (!global.biliclient || !global.biliclient.biliJct) {
+      return
+    }
+    try {
+      const tags = await global.biliclient.getLiveFavTag()
+      if (tags !== null) {
+        this.ApplyLiveTags(tags)
+        this.SaveLocalLiveTags(tags)
+      }
+    } catch (e) {
+      global.logger.error("获取直播常用标签失败:", e)
+    }
+  },
+  LoadLiveTags() {
+    storage.get({
+      key: LIVE_TAGS_STORAGE_KEY,
+      success: (value) => {
+        let saved = null
+        try {
+          saved = value ? JSON.parse(value) : null
+        } catch (e) {
+          saved = null
+        }
+        let selected = ParseStoredLiveTags(saved)
+        if (!selected.length && Array.isArray(saved)) {
+          selected = GetSelectedLiveTags(saved.map(String))
+        }
+        if (!selected.length) {
+          selected = LIVE_TAG_OPTIONS.map((tag) => Object.assign({}, tag))
+        }
+        this.ApplyLiveTags(selected)
+        this.LoadServerLiveTags()
+      },
+      fail: () => {
+        this.ApplyLiveTags(GetSelectedLiveTags(LIVE_TAG_OPTIONS.map((tag) => tag.id)))
+        this.LoadServerLiveTags()
+      }
+    })
+  },
   BuildZoneGrid() {
     const zones = [
       { rid: 0, labelKey: "main.zones.all", fallback: "全站" },
@@ -156,20 +355,187 @@ export default {
     this.zone_col1 = col1
     this.zone_col2 = col2
   },
+  ApplyTabColors(index) {
+    this.typebar_colors = {
+      c1: index == 0 ? "#0851ac" : "#919191",
+      c2: index == 1 ? "#0851ac" : "#919191",
+      c3: index == 2 ? "#0851ac" : "#919191",
+      c4: index == 3 ? "#0851ac" : "#919191",
+      c5: index == 4 ? "#0851ac" : "#919191",
+      c6: index == 5 ? "#0851ac" : "#919191"
+    }
+  },
+  SetTab(index) {
+    this.current_tab = index
+    this.ApplyTabColors(index)
+    global.mainCurrentTab = index
+  },
+  LoadTabContent(index) {
+    if (index == 1 && !this.popular_loaded) {
+      this.GetPopularVideos(true)
+    } else if (index == 3 && !this.live_loaded) {
+      this.GetLiveRooms()
+      this.GetLiveFollow()
+    } else if (index == 4 && !this.bangumi_loaded) {
+      this.GetBangumiList()
+      this.GetBangumiFollow()
+    } else if (index == 5 && !this.cinema_loaded) {
+      this.GetCinemaList()
+      this.GetCinemaFollow()
+    }
+  },
   SwitchTab(index) {
     if (this.anims.showRefreshFX || this.current_tab == index) {
       return
     }
-    this.current_tab = index
-    this.typebar_colors = {
-      c1: index == 0 ? "#0851ac" : "#919191",
-      c2: index == 1 ? "#0851ac" : "#919191",
-      c3: index == 2 ? "#0851ac" : "#919191"
-    }
-    if (index == 1 && !this.popular_loaded) {
-      this.GetPopularVideos(true)
-    }
+    this.SetTab(index)
+    this.LoadTabContent(index)
     this.ResetScrollTop()
+  },
+  OpenLiveFollowing() {
+    global.ui.SafePush({ uri: "pages/live/following" })
+  },
+  OpenLiveTags() {
+    global.ui.SafePush({ uri: "pages/live/tags" })
+  },
+  SelectLiveGroup(group) {
+    if (!group) return
+    if (group.id === this.activeLiveGroupId) return
+    this.activeLiveGroupId = group.id
+    this.activeLiveParentAreaId = Number(group.parentAreaId) || 0
+    this.activeLiveAreaId = Number(group.areaId) || 0
+    this.GetLiveRooms(this.activeLiveParentAreaId, this.activeLiveAreaId)
+  },
+  OpenLiveRoom(room) {
+    if (!room || !room.roomid) return
+    global.ui.SafePush({ uri: "pages/live/detail", params: { roomid: room.roomid } })
+  },
+  FollowAvatar(face) {
+    if (!face) return "/common/fullgray.png"
+    return face.indexOf("@") === -1 ? face + "@45w_45h" : face
+  },
+  BangumiCover(cover) {
+    if (!cover) return "/common/fullgray.png"
+    return cover.indexOf("@") === -1 ? cover + "@120w_160h" : cover
+  },
+  OpenBangumi(item) {
+    if (!item || !item.seasonId) return
+    global.ui.SafePush({
+      uri: "pages/bangumi/detail",
+      params: {
+        seasonId: item.seasonId,
+        badge: item.badge || "",
+        score: item.score || "",
+        mediaType: item.mediaType || "bangumi"
+      }
+    })
+  },
+  OpenCinema(item) {
+    if (!item || !item.seasonId) return
+    global.ui.SafePush({
+      uri: "pages/bangumi/detail",
+      params: {
+        seasonId: item.seasonId,
+        badge: item.badge || "",
+        score: item.score || "",
+        mediaType: "cinema"
+      }
+    })
+  },
+  OpenBangumiIndex() {
+    global.ui.SafePush({
+      uri: "pages/bangumi/index",
+      params: { mediaType: this.current_tab == 5 ? "cinema" : "bangumi" }
+    })
+  },
+  async GetBangumiList() {
+    if (this.bangumi_loading) return
+    this.bangumi_loading = true
+    this.bangumi_load_failed = false
+    this.anims.show_loading = true
+    this.anims.loading.start()
+    this.show_bangumi_div = false
+    try {
+      const { home_vid_count } = global.settings.SETTINGS
+      const count = Number(home_vid_count) || 10
+      const result = await global.biliclient.getBangumiIndex(1, count)
+      this.bangumi_list.splice(0, this.bangumi_list.length, ...((result && result.list) || []))
+      this.bangumi_loaded = true
+    } catch (error) {
+      global.logger.error("获取番剧列表时出错:", error)
+      this.bangumi_load_failed = true
+      prompt.showToast({ message: "获取番剧列表失败，请重试。" })
+    } finally {
+      this.anims.loading.stop()
+      this.anims.show_loading = false
+      this.show_bangumi_div = true
+      this.bangumi_loading = false
+    }
+  },
+  async GetBangumiFollow() {
+    if (this.bangumi_follow_loading) return
+    this.bangumi_follow_loading = true
+    try {
+      const data = await global.biliclient.getBangumiFollowList(1, 9)
+      this.bangumi_follow_rooms = (data && data.list) || []
+      this.bangumi_follow_count = Number(data && data.total) || this.bangumi_follow_rooms.length
+    } catch (error) {
+      global.logger.error("获取我的追番时出错:", error)
+      this.bangumi_follow_rooms = []
+      this.bangumi_follow_count = 0
+    } finally {
+      this.bangumi_follow_loading = false
+    }
+  },
+  RetryBangumi() {
+    this.GetBangumiList()
+    this.GetBangumiFollow()
+  },
+  async GetCinemaList() {
+    if (this.cinema_loading) return
+    this.cinema_loading = true
+    this.cinema_load_failed = false
+    this.anims.show_loading = true
+    this.anims.loading.start()
+    this.show_cinema_div = false
+    try {
+      const { home_vid_count } = global.settings.SETTINGS
+      const count = Number(home_vid_count) || 10
+      const result = await global.biliclient.getBangumiIndex(1, count, {
+        type: 0,
+        index_type: 102
+      })
+      this.cinema_list.splice(0, this.cinema_list.length, ...((result && result.list) || []))
+      this.cinema_loaded = true
+    } catch (error) {
+      global.logger.error("获取影视列表时出错:", error)
+      this.cinema_load_failed = true
+      prompt.showToast({ message: "获取影视列表失败，请重试。" })
+    } finally {
+      this.anims.loading.stop()
+      this.anims.show_loading = false
+      this.show_cinema_div = true
+      this.cinema_loading = false
+    }
+  },
+  async GetCinemaFollow() {
+    if (this.cinema_follow_loading) return
+    this.cinema_follow_loading = true
+    try {
+      const data = await global.biliclient.getBangumiFollowList(1, 9, 2)
+      this.cinema_follow_rooms = (data && data.list) || []
+      this.cinema_follow_count = Number(data && data.total) || this.cinema_follow_rooms.length
+    } catch (error) {
+      global.logger.error("获取我的追剧时出错:", error)
+      this.cinema_follow_rooms = []
+      this.cinema_follow_count = 0
+    } finally {
+      this.cinema_follow_loading = false
+    }
+  },
+  RetryCinema() {
+    this.GetCinemaList()
+    this.GetCinemaFollow()
   },
   ResetScrollTop() {
     if (!this.$nextTick || !this.$element) {
@@ -189,6 +555,9 @@ export default {
     this.zone_selected = true
     this.zone_rid = rid
     this.zone_name = name
+    global.mainZoneSelected = true
+    global.mainZoneRid = rid
+    global.mainZoneName = name
     this.LoadZoneVideos(rid)
     this.ResetScrollTop()
   },
@@ -197,6 +566,7 @@ export default {
       return
     }
     this.zone_selected = false
+    global.mainZoneSelected = false
     this.zone_vids.splice(0, this.zone_vids.length)
     this.show_zone_div = false
     this.ResetScrollTop()
@@ -222,6 +592,53 @@ export default {
       this.anims.loading.stop()
       this.anims.show_loading = false
       this.show_popular_div = true
+    }
+  },
+  async GetLiveRooms(parentAreaId, areaId) {
+    if (this.live_loading) {
+      return
+    }
+    const pid = parentAreaId === undefined ? this.activeLiveParentAreaId : Number(parentAreaId) || 0
+    const aid = areaId === undefined ? this.activeLiveAreaId : Number(areaId) || 0
+    this.live_loading = true
+    this.anims.show_loading = true
+    this.anims.loading.start()
+    this.show_live_div = false
+
+    try {
+      const { home_vid_count } = global.settings.SETTINGS
+      const count = Number(home_vid_count) || 10
+      const rooms = await global.biliclient.getLiveRooms(1, count, pid, aid)
+      this.live_rooms.splice(0, this.live_rooms.length, ...rooms)
+      this.live_loaded = true
+    } catch (error) {
+      global.logger.error("获取直播列表时出错:", error)
+      const detail = error && error.message ? `：${error.message}` : "，请重试。"
+      prompt.showToast({ message: `获取直播列表失败${detail}`, duration: 5000 })
+    } finally {
+      this.anims.loading.stop()
+      this.anims.show_loading = false
+      this.show_live_div = true
+      this.live_loading = false
+    }
+  },
+  async GetLiveFollow() {
+    if (this.live_follow_loading) {
+      return
+    }
+    this.live_follow_loading = true
+    try {
+      const data = await global.biliclient.getLiveFollowRooms(1, 9)
+      const rooms = (data && data.list) || []
+      this.live_follow_rooms = rooms
+      this.live_follow_count = Number(data && data.liveCount) || rooms.length
+    } catch (error) {
+      global.logger.error("获取关注直播时出错:", error)
+      this.live_follow_rooms = []
+      this.live_follow_count = 0
+    } finally {
+      this.live_follow_loaded = true
+      this.live_follow_loading = false
     }
   },
   async LoadZoneVideos(rid) {
@@ -250,6 +667,21 @@ export default {
       await this.GetPopularVideos(false)
     } else if (this.current_tab == 2 && this.zone_selected) {
       await this.LoadZoneVideos(this.zone_rid)
+    } else if (this.current_tab == 3) {
+      await Promise.all([
+        this.GetLiveRooms(this.activeLiveParentAreaId, this.activeLiveAreaId),
+        this.GetLiveFollow()
+      ])
+    } else if (this.current_tab == 4) {
+      await Promise.all([
+        this.GetBangumiList(),
+        this.GetBangumiFollow()
+      ])
+    } else if (this.current_tab == 5) {
+      await Promise.all([
+        this.GetCinemaList(),
+        this.GetCinemaFollow()
+      ])
     }
   },
   async Refresh() {
@@ -266,6 +698,12 @@ export default {
       this.show_recommend_div = false
     } else if (this.current_tab == 1) {
       this.show_popular_div = false
+    } else if (this.current_tab == 3) {
+      this.show_live_div = false
+    } else if (this.current_tab == 4) {
+      this.show_bangumi_div = false
+    } else if (this.current_tab == 5) {
+      this.show_cinema_div = false
     } else if (this.zone_selected) {
       this.show_zone_div = false
     }
@@ -308,15 +746,40 @@ export default {
   },
   onInit() {
     this.BuildZoneGrid()
+    this.LoadLiveTags()
     this.GetVids();
     this.funnytip = this.$app.$def.funnytips.getTips();
     this.checkUpdates();
+  },
+  onShow() {
+    // 从「全部标签」/番剧详情返回后刷新对应状态
+    this.LoadLiveTags()
+    if (this.current_tab == 4 && this.bangumi_loaded) {
+      this.GetBangumiFollow()
+    } else if (this.current_tab == 5 && this.cinema_loaded) {
+      this.GetCinemaFollow()
+    }
   },
   onReady() {
     const { refresh_bottom } = this.anims;
 
     global.animengine.defaults.loading.CreateLoadingAnimation(this);
     this.anims.loading.start();
+
+    // 页面可能因深层导航被系统回收后重建，恢复最后停留的一级页标签
+    const savedTab = Number(global.mainCurrentTab)
+    if (!isNaN(savedTab) && savedTab >= 0 && savedTab <= 4) {
+      this.SetTab(savedTab)
+      this.LoadTabContent(savedTab)
+      if (savedTab == 2 && global.mainZoneSelected) {
+        this.zone_selected = true
+        this.zone_rid = Number(global.mainZoneRid) || 0
+        this.zone_name = global.mainZoneName || ""
+        this.LoadZoneVideos(this.zone_rid)
+      }
+    } else {
+      global.mainCurrentTab = 0
+    }
 
     // 分区详情属于页内二级视图：返回键先回分区入口，而不是直接退出页面
     this.$options.onBackPress = () => {

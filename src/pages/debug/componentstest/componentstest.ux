@@ -56,22 +56,22 @@ export default {
     }
   },
   GoSplash(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/entry/splash"
     })
   },
   GoPrepage(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/entry/prepage"
     })
   },
   GoEulaRead(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/entry/eularead"
     })
   },
   GoArealist(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/arealist"
     })
   }

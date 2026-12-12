@@ -1,0 +1,78 @@
+<import name="title-bar" src="@components/TitleBar/TitleBar.ux"></import>
+<import name="livecard" src="@components/LiveCard/LiveCard.ux"></import>
+
+<template>
+  <div class="page">
+    <scroll scroll-y="true" class="scroll {{scrclass}}" bounces="true" @scrollbottom="LoadMore">
+      <title-bar title="我的关注"></title-bar>
+      <text class="live-follow-count" if="{{loaded}}">{{ liveCount }}人正在直播</text>
+      <div class="live-list">
+        <livecard for="{{rooms}}" room="{{$item}}"></livecard>
+        <div class="live-list-more" if="{{hasMore && !loading}}" @click="LoadMore">
+          <text class="live-list-more-text">加载更多</text>
+        </div>
+        <text class="live-list-empty" if="{{loaded && !rooms.length}}">暂无关注的主播正在直播</text>
+        <text class="live-list-retry" if="{{loadFailed}}" @click="RetryLoad">加载失败，点击重试</text>
+      </div>
+      <text style="margin-top: 25px" static></text>
+    </scroll>
+    <image class="loading-spin" style="position: absolute; margin-top: 245px"
+      if="{{loading}}" src="/common/loading.png"></image>
+  </div>
+</template>
+
+<script>
+export default {
+  private: {
+    scrclass: "",
+    rooms: [],
+    liveCount: 0,
+    page: 1,
+    pageSize: 9,
+    loading: false,
+    hasMore: true,
+    loaded: false,
+    loadFailed: false
+  },
+  async LoadRooms(reset) {
+    if (this.loading) return
+    if (!reset && !this.hasMore) return
+    this.loading = true
+    this.loadFailed = false
+    if (reset) {
+      this.page = 1
+      this.rooms = []
+      this.hasMore = true
+    }
+    try {
+      const data = await global.biliclient.getLiveFollowRooms(this.page, this.pageSize)
+      const rooms = (data && data.list) || []
+      this.rooms = this.rooms.concat(rooms)
+      this.liveCount = Number(data && data.liveCount) || this.rooms.length
+      this.hasMore = rooms.length >= this.pageSize
+      this.page++
+      this.loaded = true
+    } catch (e) {
+      global.logger.error("获取关注直播失败:", e)
+      this.loadFailed = true
+      this.loaded = true
+    } finally {
+      this.loading = false
+    }
+  },
+  LoadMore() {
+    this.LoadRooms(false)
+  },
+  RetryLoad() {
+    this.LoadRooms(this.rooms.length === 0)
+  },
+  onReady() {
+    this.LoadRooms(true)
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+@import "./following.less";
+</style>

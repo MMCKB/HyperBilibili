@@ -39,17 +39,17 @@ export default {
     scrclass: ""
   },
   GoHistory(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/folders/history"
     })
   },
   GoWatchLater(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/folders/watchlater"
     })
   },
   GoMyFavFolders(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/folders/favfolders",
       params: {
         user_mid: global.biliclient.accountInfo.mid
@@ -57,7 +57,7 @@ export default {
     })
   },
   GoMessages(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/message/messages"
     })
   },

@@ -49,7 +49,7 @@ export default {
   },
   async OpenArticle(id) {
     const html = await global.savedcontent.SavedContentManager.getContent(id)
-    router.push({
+    global.ui.SafePush({
       uri: "pages/article/articleshow",
       params: {
         cvid: "",
@@ -59,7 +59,7 @@ export default {
     })
   },
   PlayVideoAudio(item) {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/video/player",
       params: {
         bvid: item.bvid,

@@ -1,0 +1,134 @@
+<template>
+  <div class="bangumi-card" @click="OpenBangumi">
+    <image class="bangumi-cover" src="{{coverUrl}}" alt="/common/fullgray.png"></image>
+    <div class="bangumi-info">
+      <text class="bangumi-title">{{ item.title }}</text>
+      <div class="bangumi-tags">
+        <text class="bangumi-badge" if="{{item.badge}}">{{ item.badge }}</text>
+        <text class="bangumi-score" if="{{scoreText}}">{{ scoreText }}</text>
+      </div>
+      <text class="bangumi-index" if="{{item.indexShow}}">{{ item.indexShow }}</text>
+      <text class="bangumi-order" if="{{item.order}}">{{ item.order }}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+
+export default {
+  props: ["item"],
+  data: {
+    openPending: false
+  },
+  computed: {
+    coverUrl() {
+      const cover = this.item && this.item.cover
+      if (!cover) return "/common/fullgray.png"
+      return cover.indexOf("@") === -1 ? cover + "@240w_320h" : cover
+    },
+    scoreText() {
+      const score = this.item && this.item.score
+      return Number(score) > 0 ? score + "分" : ""
+    }
+  },
+  OpenBangumi() {
+    const item = this.item || {}
+    if (!item.seasonId || this.openPending) return
+    this.openPending = true
+    setTimeout(() => {
+      this.openPending = false
+    }, 1200)
+    global.ui.SafePush({
+      uri: "pages/bangumi/detail",
+      params: {
+        seasonId: item.seasonId,
+        badge: item.badge || "",
+        score: item.score || "",
+        mediaType: item.mediaType || "bangumi"
+      }
+    })
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+
+.bangumi-card {
+  width: 322px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 25px;
+  background-color: #262626af;
+  flex-direction: row;
+  align-items: center;
+}
+
+.bangumi-cover {
+  width: 120px;
+  height: 160px;
+  border-radius: 22px;
+  object-fit: cover;
+  background-color: #222222;
+}
+
+.bangumi-info {
+  width: 166px;
+  height: 160px;
+  margin-left: 12px;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.bangumi-title {
+  width: 100%;
+  font-size: 21px;
+  font-weight: 600;
+  lines: 2;
+  max-height: 58px;
+  text-overflow: ellipsis;
+}
+
+.bangumi-tags {
+  margin-top: 10px;
+  flex-direction: row;
+  align-items: center;
+}
+
+.bangumi-badge {
+  height: 26px;
+  padding-left: 9px;
+  padding-right: 9px;
+  border-radius: 13px;
+  background-color: #ff7da8;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.bangumi-score {
+  margin-left: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #ff7da8;
+}
+
+.bangumi-index {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #9e9e9e;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.bangumi-order {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #888888;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+</style>

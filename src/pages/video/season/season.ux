@@ -63,7 +63,7 @@ export default {
       prompt.showToast({message: "该集暂时无法打开"})
       return
     }
-    router.replace({
+    global.ui.SafeReplace({
       uri: "pages/video/videodetail",
       params: {bvid: item.bvid}
     })

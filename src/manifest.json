@@ -191,6 +191,30 @@
             "pages/topic": {
                 "component": "topic"
             },
+            "pages/live/detail": {
+                "component": "live"
+            },
+            "pages/live/audience": {
+                "component": "audience"
+            },
+            "pages/live/following": {
+                "component": "following"
+            },
+            "pages/live/tags": {
+                "component": "tags"
+            },
+            "pages/bangumi/detail": {
+                "component": "detail"
+            },
+            "pages/bangumi/index": {
+                "component": "index"
+            },
+            "pages/bangumi/seasons": {
+                "component": "seasons"
+            },
+            "pages/bangumi/episodes": {
+                "component": "episodes"
+            },
             "pages/app/features/settings/opensoftware": {
                 "component": "opensoftware"
             },

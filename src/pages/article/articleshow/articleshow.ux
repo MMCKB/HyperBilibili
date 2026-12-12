@@ -31,15 +31,18 @@
     </div>
     <text style="margin-top: 50px"></text>
 
-    <div class="more-overlay {{moreClosing ? 'modal-closing' : 'modal-entering'}}" if="{{moreMounted}}">
-      <div class="more-card {{moreClosing ? '' : 'modal-panel-entering'}}">
-        <text class="more-title">专栏操作</text>
-        <div class="more-item" @click="CacheArticle">
-          <text class="more-item-text more-item-danger">{{ caching ? "缓存中…" : "缓存此专栏" }}</text>
-        </div>
-        <div class="more-item" @click="CloseMoreMenu">
-          <text class="more-item-text">取消</text>
-        </div>
+    <div class="popup-overlay {{moreClosing ? 'popup-closing' : 'popup-entering'}}" if="{{moreMounted}}" style="background-color: rgba(0, 0, 0, 0.65);">
+      <div class="popup-card {{moreClosing ? '' : 'popup-panel-entering'}}" style="width: 300px; padding: 18px;">
+      <div class="popup-content">
+      <text class="more-title">专栏操作</text>
+      <div class="more-item" @click="CacheArticle">
+        <text class="more-item-text more-item-danger">{{ caching ? "缓存中…" : "缓存此专栏" }}</text>
+      </div>
+      <div class="more-item" @click="CloseMoreMenu">
+        <text class="more-item-text">取消</text>
+      </div>
+
+      </div>
       </div>
     </div>
   </div>
@@ -188,5 +191,6 @@ export default {
 
 <style lang="less">
 @import '@less/global.less';
+@import '@less/popup.less';
 @import './articleshow.less';
 </style>

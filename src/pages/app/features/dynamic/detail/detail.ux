@@ -131,110 +131,122 @@
     </scroll>
 
     <!-- 右上角三横线菜单 -->
-    <div class="more-overlay {{moreClosing ? 'modal-closing' : 'modal-entering'}}" if="{{moreMounted}}">
-      <div class="more-card {{moreClosing ? '' : 'modal-panel-entering'}}">
-        <text class="more-title">{{ moreMode === "delete" ? "删除动态" : "动态操作" }}</text>
-        <div if="{{moreMode === 'actions'}}">
-          <div class="more-item" if="{{isOwn}}" @click="ToggleTopDynamic">
-            <text class="more-item-text">{{ isTop ? "取消置顶" : "置顶动态" }}</text>
+    <div class="popup-overlay {{moreClosing ? 'popup-closing' : 'popup-entering'}}" if="{{moreMounted}}" style="background-color: rgba(0, 0, 0, 0.65);">
+      <div class="popup-card {{moreClosing ? '' : 'popup-panel-entering'}}" style="width: 300px; padding: 18px;">
+      <div class="popup-content">
+      <text class="more-title">{{ moreMode === "delete" ? "删除动态" : "动态操作" }}</text>
+      <div class="more-actions" if="{{moreMode === 'actions'}}">
+        <div class="more-item" if="{{isOwn}}" @click="ToggleTopDynamic">
+          <text class="more-item-text">{{ isTop ? "取消置顶" : "置顶动态" }}</text>
+        </div>
+        <div class="more-item" if="{{isOwn}}" @click="DeleteDynamic">
+          <text class="more-item-text more-item-danger">删除动态</text>
+        </div>
+        <div class="more-item" if="{{!isOwn}}" @click="ReportDynamic">
+          <text class="more-item-text more-item-danger">举报该动态</text>
+        </div>
+        <div class="more-item" @click="CloseMoreMenu">
+          <text class="more-item-text">取消</text>
+        </div>
+      </div>
+      <div class="more-confirm" if="{{moreMode === 'delete'}}">
+        <text class="more-confirm-text">删除后无法恢复，确定删除这条动态吗？</text>
+        <div class="more-confirm-buttons">
+          <div class="more-button" @click="BackToMoreActions">
+            <text class="more-button-text">取消</text>
           </div>
-          <div class="more-item" if="{{isOwn}}" @click="DeleteDynamic">
-            <text class="more-item-text more-item-danger">删除动态</text>
-          </div>
-          <div class="more-item" if="{{!isOwn}}" @click="ReportDynamic">
-            <text class="more-item-text more-item-danger">举报该动态</text>
-          </div>
-          <div class="more-item" @click="CloseMoreMenu">
-            <text class="more-item-text">取消</text>
+          <div class="more-button more-button-danger" @click="ConfirmDeleteDynamic">
+            <text class="more-button-text">{{ dynamicDeleting ? "删除中…" : "删除" }}</text>
           </div>
         </div>
-        <div class="more-confirm" if="{{moreMode === 'delete'}}">
-          <text class="more-confirm-text">删除后无法恢复，确定删除这条动态吗？</text>
-          <div class="more-confirm-buttons">
-            <div class="more-button" @click="BackToMoreActions">
-              <text class="more-button-text">取消</text>
-            </div>
-            <div class="more-button more-button-danger" @click="ConfirmDeleteDynamic">
-              <text class="more-button-text">{{ dynamicDeleting ? "删除中…" : "删除" }}</text>
-            </div>
-          </div>
-        </div>
+      </div>
+
+      </div>
       </div>
     </div>
 
     <!-- 分享，和视频详情页保持一致 -->
-    <div class="share-overlay {{shareClosing ? 'modal-closing' : 'modal-entering'}}" if="{{shareMounted}}">
-      <div class="share-picker {{shareClosing ? '' : 'modal-panel-entering'}}">
-        <div class="share-header">
-          <text class="share-title {{ shareStatus ? 'share-title-success' : '' }}">{{ shareStatus || "分享" }}</text>
+    <div class="popup-overlay {{shareClosing ? 'popup-closing' : 'popup-entering'}}" if="{{shareMounted}}" style="z-index: 25;">
+      <div class="popup-card {{shareClosing ? '' : 'popup-panel-entering'}}" style="width: 340px; height: 380px; padding: 20px;">
+      <div class="popup-content">
+      <div class="share-header">
+        <text class="share-title {{ shareStatus ? 'share-title-success' : '' }}">{{ shareStatus || "分享" }}</text>
+      </div>
+      <div class="share-message" @click="OpenShareMessageInput">
+        <text class="share-message-text {{ shareMessage ? '' : 'share-message-placeholder' }}">{{ shareMessage || "写句留言，可不填" }}</text>
+      </div>
+      <div class="share-option" @click="ShareToFriends">
+        <text class="share-option-title">分享给好友</text>
+      </div>
+      <div class="share-option" @click="ShareToDynamic">
+        <text class="share-option-title">{{ sharePosting ? "发布中…" : "分享到动态" }}</text>
+      </div>
+      <div class="share-buttons">
+        <div class="share-cancel" @click="CloseShareOverlay">
+          <text class="share-cancel-text">取消</text>
         </div>
-        <div class="share-message" @click="OpenShareMessageInput">
-          <text class="share-message-text {{ shareMessage ? '' : 'share-message-placeholder' }}">{{ shareMessage || "写句留言，可不填" }}</text>
-        </div>
-        <div class="share-option" @click="ShareToFriends">
-          <text class="share-option-title">分享给好友</text>
-        </div>
-        <div class="share-option" @click="ShareToDynamic">
-          <text class="share-option-title">{{ sharePosting ? "发布中…" : "分享到动态" }}</text>
-        </div>
-        <div class="share-buttons">
-          <div class="share-cancel" @click="CloseShareOverlay">
-            <text class="share-cancel-text">取消</text>
-          </div>
-        </div>
+      </div>
+
+      </div>
       </div>
     </div>
 
     <!-- @提及列表：与评论区一致的弹出列表 -->
-    <div class="mentionmenu-overlay {{mentionClosing ? 'modal-closing' : 'modal-entering'}}" if="{{mentionMounted}}">
-      <div class="mentionmenu-card {{mentionClosing ? '' : 'modal-panel-entering'}}">
-        <text class="mentionmenu-title">{{ $t("dynamic.vote.mention") }} {{ mentionUsers.length }} {{ $t("dynamic.vote.mentionUnit") }}</text>
-        <scroll scroll-y="true" class="mentionmenu-list">
-          <div class="mentionmenu-item" for="{{mentionUsers}}" @click="JumpMention($item.mid)">
-            <image class="mentionmenu-avatar" src="{{$item.avatar}}" alt="/common/fullgray.png"></image>
-            <text class="mentionmenu-name">{{ $item.uname }}</text>
-          </div>
-        </scroll>
-        <div class="mentionmenu-option" @click="CloseMentionMenu">
-          <text class="mentionmenu-option-text">{{ $t("dynamic.vote.cancel") }}</text>
+    <div class="popup-overlay {{mentionClosing ? 'popup-closing' : 'popup-entering'}}" if="{{mentionMounted}}">
+      <div class="popup-card {{mentionClosing ? '' : 'popup-panel-entering'}}" style="width: 340px; padding: 18px;">
+      <div class="popup-content">
+      <text class="mentionmenu-title">{{ $t("dynamic.vote.mention") }} {{ mentionUsers.length }} {{ $t("dynamic.vote.mentionUnit") }}</text>
+      <scroll scroll-y="true" class="mentionmenu-list">
+        <div class="mentionmenu-item" for="{{mentionUsers}}" @click="JumpMention($item.mid)">
+          <image class="mentionmenu-avatar" src="{{$item.avatar}}" alt="/common/fullgray.png"></image>
+          <text class="mentionmenu-name">{{ $item.uname }}</text>
         </div>
+      </scroll>
+      <div class="mentionmenu-option" @click="CloseMentionMenu">
+        <text class="mentionmenu-option-text">{{ $t("dynamic.vote.cancel") }}</text>
+      </div>
+
+      </div>
       </div>
     </div>
 
     <!-- 投票面板 -->
-    <div class="vote-overlay {{voteClosing ? 'modal-closing' : 'modal-entering'}}" if="{{voteMounted}}">
-      <div class="vote-card {{voteClosing ? '' : 'modal-panel-entering'}}">
-        <text class="vote-card-title">{{ $t("dynamic.vote.title") }}</text>
-        <scroll scroll-y="true" class="vote-scroll">
-          <text class="vote-title">{{ voteTitle }}</text>
-          <text class="vote-desc" if="{{voteDesc}}">{{ voteDesc }}</text>
-          <text class="vote-meta" if="{{voteMetaText}}">{{ voteMetaText }}</text>
-          <div class="vote-option {{$item.selected ? 'vote-option-selected' : ''}} {{voteCanVote ? '' : 'vote-option-readonly'}}"
-            for="{{voteOptions}}" @click="ToggleVoteOption($idx)">
-            <div class="vote-option-row">
-              <text class="vote-option-text">{{ $item.label }}</text>
-              <text class="vote-option-percent" if="{{voteShowResult}}">{{ $item.percent }}%</text>
-              <text class="vote-option-check" if="{{$item.selected}}">✓</text>
-            </div>
-            <online-image class="vote-option-image" if="{{$item.imgUrl}}" width="110px" height="70px"
-              margin-top="6px" lock-size="true" loading-anim="true" src="{{$item.imgUrl}}@110w_70h"></online-image>
-            <div class="vote-bar" if="{{voteShowResult}}">
-              <div class="vote-bar-inner" style="width: {{$item.percent}}%;"></div>
-            </div>
+    <div class="popup-overlay {{voteClosing ? 'popup-closing' : 'popup-entering'}}" if="{{voteMounted}}" style="z-index: 40;">
+      <div class="popup-card {{voteClosing ? '' : 'popup-panel-entering'}}" style="width: 360px; padding: 18px;">
+      <div class="popup-content">
+      <text class="vote-card-title">{{ $t("dynamic.vote.title") }}</text>
+      <scroll scroll-y="true" class="vote-scroll">
+        <text class="vote-title">{{ voteTitle }}</text>
+        <text class="vote-desc" if="{{voteDesc}}">{{ voteDesc }}</text>
+        <text class="vote-meta" if="{{voteMetaText}}">{{ voteMetaText }}</text>
+        <div class="vote-option {{$item.selected ? 'vote-option-selected' : ''}} {{voteCanVote ? '' : 'vote-option-readonly'}}"
+          for="{{voteOptions}}" @click="ToggleVoteOption($idx)">
+          <div class="vote-option-row">
+            <text class="vote-option-text">{{ $item.label }}</text>
+            <text class="vote-option-percent" if="{{voteShowResult}}">{{ $item.percent }}%</text>
+            <text class="vote-option-check" if="{{$item.selected}}">✓</text>
           </div>
-          <text class="vote-tip" if="{{voteLoading}}">{{ $t("dynamic.vote.loading") }}</text>
-          <text class="vote-tip" if="{{voteError}}" @click="LoadVoteInfo">{{ voteError }}</text>
-          <text class="vote-tip" if="{{voteTipText}}">{{ voteTipText }}</text>
-        </scroll>
-        <div class="vote-buttons">
-          <div class="vote-btn" @click="CloseVotePanel">
-            <text class="vote-btn-text">{{ $t("dynamic.vote.close") }}</text>
-          </div>
-          <div class="vote-btn vote-btn-primary {{voteSubmitting ? 'vote-btn-disabled' : ''}}"
-            if="{{voteCanVote}}" @click="SubmitVote">
-            <text class="vote-btn-text">{{ voteSubmitting ? $t("dynamic.vote.submitting") : $t("dynamic.vote.submit") }}</text>
+          <online-image class="vote-option-image" if="{{$item.imgUrl}}" width="110px" height="70px"
+            margin-top="6px" lock-size="true" loading-anim="true" src="{{$item.imgUrl}}@110w_70h"></online-image>
+          <div class="vote-bar" if="{{voteShowResult}}">
+            <div class="vote-bar-inner" style="width: {{$item.percent}}%;"></div>
           </div>
         </div>
+        <text class="vote-tip" if="{{voteLoading}}">{{ $t("dynamic.vote.loading") }}</text>
+        <text class="vote-tip" if="{{voteError}}" @click="LoadVoteInfo">{{ voteError }}</text>
+        <text class="vote-tip" if="{{voteTipText}}">{{ voteTipText }}</text>
+      </scroll>
+      <div class="vote-buttons">
+        <div class="vote-btn" @click="CloseVotePanel">
+          <text class="vote-btn-text">{{ $t("dynamic.vote.close") }}</text>
+        </div>
+        <div class="vote-btn vote-btn-primary {{voteSubmitting ? 'vote-btn-disabled' : ''}}"
+          if="{{voteCanVote}}" @click="SubmitVote">
+          <text class="vote-btn-text">{{ voteSubmitting ? $t("dynamic.vote.submitting") : $t("dynamic.vote.submit") }}</text>
+        </div>
+      </div>
+
+      </div>
       </div>
     </div>
 
@@ -445,7 +457,7 @@ export default {
   },
   OpenMention(mid) {
     if (!mid) return
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: String(mid)
@@ -499,7 +511,7 @@ export default {
   JumpMention(mid) {
     if (!mid) return
     this.CloseMentionMenu()
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: String(mid)
@@ -771,7 +783,7 @@ export default {
       prompt.showToast({message: "该动态未开放评论"})
       return
     }
-    router.push({
+    global.ui.SafePush({
       uri: "pages/reply/replys",
       params: {
         type: this.commentType,
@@ -822,7 +834,7 @@ export default {
     this.shareMounted = false
     this.shareClosing = false
     this.shareInputMode = false
-    router.push({
+    global.ui.SafePush({
       uri: "pages/message/dmlist",
       params: {
         shareBvid: "",
@@ -965,7 +977,7 @@ export default {
     }
     const author = this.dyn.modules && this.dyn.modules.module_author
     this.CloseMoreMenu()
-    router.push({
+    global.ui.SafePush({
       uri: "pages/reply/reportreply",
       params: {
         reportKind: "dynamic",
@@ -1024,7 +1036,7 @@ export default {
   OpenArticle() {
     const cvid = this.GetArticleCvid()
     if (cvid) {
-      router.push({
+      global.ui.SafePush({
         uri: "pages/article/articleshow",
         params: {
           cvid: cvid
@@ -1035,7 +1047,7 @@ export default {
     // 新版专栏使用 opus 结构，没有 cv 号
     const opusId = this.GetOpusId()
     if (opusId) {
-      router.push({
+      global.ui.SafePush({
         uri: "pages/article/opusshow",
         params: {
           opusId: opusId
@@ -1048,7 +1060,7 @@ export default {
   JumpToOrigDetail() {
     const orig = this.dyn.orig || {}
     const origId = orig.id_str || orig.id || ""
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/features/dynamic/detail",
       params: {
         dyn: orig,
@@ -1058,7 +1070,7 @@ export default {
     })
   },
   OpenUser(id) {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: id
@@ -1067,7 +1079,7 @@ export default {
   },
   OpenTopic(id, name) {
     if (!id) return
-    router.push({
+    global.ui.SafePush({
       uri: "pages/topic",
       params: {
         topicId: String(id),
@@ -1135,5 +1147,6 @@ export default {
 
 <style lang="less">
 @import "@less/global.less";
+@import "@less/popup.less";
 @import "./detail.less";
 </style>

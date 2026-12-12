@@ -47,7 +47,7 @@ export default {
   },
   GoSearch(evt) {
     this.hotwords = null
-    router.push({
+    global.ui.SafePush({
       uri: "pages/search/searchresult",
       params: {
         keyword: evt.detail.content
@@ -56,7 +56,7 @@ export default {
   },
   GoSearchHotWord(name){
     this.hotwords = null
-    router.push({
+    global.ui.SafePush({
       uri: "pages/search/searchresult",
       params: {
         keyword: name

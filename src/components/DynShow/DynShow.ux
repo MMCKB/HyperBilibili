@@ -26,8 +26,8 @@
       <online-image class="dyn-content-draw-preview" width="180px" height="100px" margin-top="5px" lock-size="true"
         loading-anim="true" src="{{ dyn.modules.module_dynamic.major.draw.items[0].src }}@180w_100h"></online-image>
     </div>
-    <!-- 视频投稿动态：展示封面与标题 -->
-    <div class="content" if="{{dyn.type == 'DYNAMIC_TYPE_AV' || dyn.type == 'DYNAMIC_TYPE_UGC_SEASON'}}">
+    <!-- 视频投稿 / 番剧动态：展示封面与标题 -->
+    <div class="content" if="{{dyn.type == 'DYNAMIC_TYPE_AV' || dyn.type == 'DYNAMIC_TYPE_UGC_SEASON' || dyn.type == 'DYNAMIC_TYPE_PGC' || dyn.type == 'DYNAMIC_TYPE_PGC_UNION'}}">
       <text class="dyn-content-text" if="{{dyn.modules.module_dynamic.desc.text}}">{{ dyn.modules.module_dynamic.desc.text }}</text>
       <online-image width="170px" height="96px" margin-top="5px" lock-size="true" loading-anim="true"
         if="{{media_cover}}" src="{{media_cover}}@170w_96h"></online-image>
@@ -89,6 +89,10 @@ export default {
     dyn: {
       type: Object,
       default: {}
+    },
+    // popup: 由父页面弹出分享面板；其他值沿用系统对话框
+    shareMode: {
+      default: ""
     }
   },
   data: {
@@ -104,8 +108,12 @@ export default {
     hasForwardCount: false,
     vote_preview: null,
     live_preview: null,
+    pgc_season_id: "",
+    pgc_media_type: "bangumi",
+    pgc_badge: "",
     likePending: false,
-    sharePending: false
+    sharePending: false,
+    openPending: false
   },
   computed: {
     likeLabel() {
@@ -208,7 +216,7 @@ export default {
       return
     }
     const author = this.dyn.modules && this.dyn.modules.module_author
-    router.push({
+    global.ui.SafePush({
       uri: "pages/reply/replys",
       params: {
         type: target.type,
@@ -222,6 +230,10 @@ export default {
     const dynId = this.GetDynId()
     if (!dynId) {
       prompt.showToast({message: "暂时无法分享这条动态"})
+      return
+    }
+    if (this.shareMode === "popup") {
+      this.$emit("share", { dyn: this.dyn })
       return
     }
     prompt.showDialog({
@@ -242,7 +254,7 @@ export default {
   ShareToFriends() {
     const dynId = this.GetDynId()
     if (!dynId) return
-    router.push({
+    global.ui.SafePush({
       uri: "pages/message/dmlist",
       params: {
         shareBvid: "",
@@ -308,6 +320,22 @@ export default {
         cover = archive.cover || ""
         title = archive.title || ""
       }
+    } else if (type == "DYNAMIC_TYPE_PGC" || type == "DYNAMIC_TYPE_PGC_UNION") {
+      const pgc = major.pgc
+      if (pgc) {
+        cover = pgc.cover || ""
+        title = pgc.title || ""
+        this.pgc_season_id = pgc.season_id !== undefined && pgc.season_id !== null
+          ? String(pgc.season_id)
+          : ""
+        if (!this.pgc_season_id) {
+          const jump = String(pgc.jump_url || "")
+          const matched = jump.match(/\/ss(\d+)/)
+          if (matched && matched.length) this.pgc_season_id = matched[1]
+        }
+        this.pgc_media_type = Number(pgc.type) > 1 ? "cinema" : "bangumi"
+        this.pgc_badge = pgc.badge && pgc.badge.text ? String(pgc.badge.text) : ""
+      }
     } else if (type == "DYNAMIC_TYPE_ARTICLE") {
       if (major.article) {
         const covers = major.article.covers || []
@@ -320,7 +348,9 @@ export default {
       }
     }
 
-    if (cover.indexOf("//") === 0) {
+    if (cover.indexOf("http://") === 0) {
+      cover = "https://" + cover.slice(7)
+    } else if (cover.indexOf("//") === 0) {
       cover = "https:" + cover
     }
     this.media_cover = cover
@@ -337,6 +367,7 @@ export default {
       case "DYNAMIC_TYPE_AV":
         return "投稿了视频"
       case "DYNAMIC_TYPE_PGC":
+      case "DYNAMIC_TYPE_PGC_UNION":
         return "发布了剧集"
       case "DYNAMIC_TYPE_COURSES":
         return "发布了课程动态"
@@ -379,7 +410,24 @@ export default {
     }
   },
   GoDetail() {
-    router.push({
+    if (this.openPending) return
+    this.openPending = true
+    setTimeout(() => {
+      this.openPending = false
+    }, 1200)
+    const type = this.dyn && this.dyn.type
+    if ((type == "DYNAMIC_TYPE_PGC" || type == "DYNAMIC_TYPE_PGC_UNION") && this.pgc_season_id) {
+      global.ui.SafePush({
+        uri: "pages/bangumi/detail",
+        params: {
+          seasonId: this.pgc_season_id,
+          mediaType: this.pgc_media_type,
+          badge: this.pgc_badge
+        }
+      })
+      return
+    }
+    global.ui.SafePush({
       uri: "pages/app/features/dynamic/detail",
       params: {
         dyn: this.dyn,

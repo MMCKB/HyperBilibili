@@ -79,7 +79,7 @@ export default {
     global.logger.log(this.buildinfo)
   },
   OpenDisclaimer() {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/tools/textdetail",
       params: {
         titletext: "免责声明",
@@ -88,7 +88,7 @@ export default {
     })
   },
   OpenBuildInfo(){
-    router.push({
+    global.ui.SafePush({
       uri: "pages/tools/textdetail",
       params: {
         titletext: "构建信息",
@@ -97,7 +97,7 @@ export default {
     })
   },
   OpenOpenSoftwareWarning() {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/features/settings/opensoftware"
     })
   }

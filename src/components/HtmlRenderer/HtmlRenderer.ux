@@ -84,7 +84,7 @@ export default {
   },
   openImage(evt) {
     global.logger.log("[html-renderer] image clicked. openImage src=" + evt.detail.src)
-    router.push({
+    global.ui.SafePush({
       uri: "pages/tools/picturedetail",
       params: {
         img_uri: evt.detail.src

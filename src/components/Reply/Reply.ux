@@ -225,7 +225,7 @@ export default {
     }
     const urls = entries.map(entry => entry.url)
     const meta = entries.map(entry => entry.meta)
-    router.push({
+    global.ui.SafePush({
       uri: "pages/tools/picturedetail",
       params: {
         img_uri: urls[target],
@@ -237,7 +237,7 @@ export default {
   },
   OpenUser(id) {
     if (this.ConsumeLongPressClick()) return
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: id
@@ -246,7 +246,7 @@ export default {
   },
   OpenMention(id) {
     if (!id || this.ConsumeLongPressClick()) return
-    router.push({
+    global.ui.SafePush({
       uri: "pages/user",
       params: {
         uid: id

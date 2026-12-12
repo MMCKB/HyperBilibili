@@ -71,7 +71,14 @@ export default {
     shareMessage: "",
     shareDynId: "",
     shareDynTitle: "",
-    shareDynUrl: ""
+    shareDynUrl: "",
+    shareLiveId: "",
+    shareLiveTitle: "",
+    shareLiveUrl: "",
+    shareBangumiId: "",
+    shareBangumiTitle: "",
+    shareBangumiKind: "番剧",
+    shareBangumiUrl: ""
   },
   private: {
     sessions: [],
@@ -96,7 +103,7 @@ export default {
   },
   computed: {
     shareMode() {
-      return !!(this.shareBvid || this.shareDynId)
+      return !!(this.shareBvid || this.shareDynId || this.shareLiveId || this.shareBangumiId)
     },
     shareConfirmEnabled() {
       return this.friendsLoaded && this.selectedCount > 0
@@ -112,7 +119,7 @@ export default {
     }
   },
   async LongPressHandle(id) {
-    if (this.shareBvid || this.shareDynId) return
+    if (this.shareBvid || this.shareDynId || this.shareLiveId || this.shareBangumiId) return
     if (global.settings.SETTINGS.pinnedDMUsers.includes(id)) {
       const saved = await global.settings.saveSettings({
         pinnedDMUsers: global.settings.SETTINGS.pinnedDMUsers.filter((item) => item !== id)
@@ -145,7 +152,7 @@ export default {
       if (!dmData || !Array.isArray(dmData.session_list)) {
         throw new Error("getDMSessions returned no session_list")
       }
-      let sessionsData = dmData.session_list.slice(0, (this.shareBvid || this.shareDynId) ? 20 : 10)
+      let sessionsData = dmData.session_list.slice(0, (this.shareBvid || this.shareDynId || this.shareLiveId || this.shareBangumiId) ? 20 : 10)
 
       let session_uids = []
       let filteredSessions = []
@@ -177,14 +184,14 @@ export default {
           cards = (await global.biliclient.getMultiUserInfoByUID(session_uids)) || {}
         } catch (cardErr) {
           global.logger.error("[InitSessions] 获取用户卡片失败：", cardErr)
-          if (!this.shareBvid && !this.shareDynId) {
+          if (!this.shareBvid && !this.shareDynId && !this.shareLiveId && !this.shareBangumiId) {
             throw cardErr
           }
         }
       }
       this.session_cards = cards
 
-      if (this.shareBvid || this.shareDynId) {
+      if (this.shareBvid || this.shareDynId || this.shareLiveId || this.shareBangumiId) {
         this.BuildFriends(global.settings.SETTINGS.pinnedDMUsers, filteredSessions, cards)
         this.friendsLoaded = true
       }
@@ -193,7 +200,7 @@ export default {
       this.show_dmlist = true
     } catch (e) {
       global.logger.error(e.toString())
-      if (this.shareBvid || this.shareDynId) {
+      if (this.shareBvid || this.shareDynId || this.shareLiveId || this.shareBangumiId) {
         this.friendsLoaded = true
         this.friendsLoadFailed = true
         this.shareEmpty = true
@@ -304,6 +311,14 @@ export default {
   },
   BuildShareText() {
     const message = String(this.shareMessage || "").trim()
+    if (this.shareBangumiId) {
+      const url = this.shareBangumiUrl || `https://www.bilibili.com/bangumi/play/ss${this.shareBangumiId}`
+      return `${message ? message + "\n" : ""}分享${this.shareBangumiKind || "番剧"}：${this.shareBangumiTitle || this.shareBangumiId}\n${url}`
+    }
+    if (this.shareLiveId) {
+      const url = this.shareLiveUrl || `https://live.bilibili.com/${this.shareLiveId}`
+      return `${message ? message + "\n" : ""}分享直播：${this.shareLiveTitle || this.shareLiveId}\n${url}`
+    }
     if (this.shareDynId) {
       const url = this.shareDynUrl || `https://t.bilibili.com/${this.shareDynId}`
       return `${message ? message + "\n" : ""}分享动态：${this.shareDynTitle || this.shareDynId}\n${url}`
@@ -312,7 +327,7 @@ export default {
     return `${message ? message + "\n" : ""}分享视频：${this.shareTitle || this.shareBvid}\n${videoUrl}`
   },
   async ConfirmShare() {
-    if (this.sendingShare || (!this.shareBvid && !this.shareDynId) || !this.friendsLoaded) {
+    if (this.sendingShare || (!this.shareBvid && !this.shareDynId && !this.shareLiveId && !this.shareBangumiId) || !this.friendsLoaded) {
       return
     }
     const targets = this.shareFriends.filter(friend => friend.selected)
@@ -396,11 +411,11 @@ export default {
     prompt.showToast({ message: resultMessage, duration: 3000 })
   },
   GoDMPage(targetId) {
-    if (this.shareBvid || this.shareDynId) {
+    if (this.shareBvid || this.shareDynId || this.shareLiveId || this.shareBangumiId) {
       this.ShareToFriend(targetId)
       return
     }
-    router.push({
+    global.ui.SafePush({
       uri: "pages/message/dmpage",
       params: {
         myId: global.biliclient.accountInfo.mid,
@@ -411,7 +426,7 @@ export default {
     })
   },
   async ShareToFriend(targetId) {
-    if (this.sharing || (!this.shareBvid && !this.shareDynId) || !targetId) return
+    if (this.sharing || (!this.shareBvid && !this.shareDynId && !this.shareLiveId && !this.shareBangumiId) || !targetId) return
     this.sharing = true
     const card = this.session_cards[`${targetId}`] || {}
     const text = this.BuildShareText()

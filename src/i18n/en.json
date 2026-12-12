@@ -20,6 +20,23 @@
         "downloads": "Downloads",
         "scrollToSearch": "Swipe up to search"
     },
+    "cinema": {
+        "title": "Movie Detail",
+        "indexTitle": "Movies & TV Index"
+    },
+    "bangumi": {
+        "title": "Anime Detail",
+        "indexTitle": "Anime Index",
+        "collectionTitle": "Collection",
+        "seasonsTitle": "Series",
+        "series": "View Series",
+        "watchOnPhone": "Watch on Phone",
+        "intro": "Synopsis",
+        "episodes": "Episodes",
+        "episodeUnit": " eps",
+        "noEpisodes": "No episodes",
+        "loadFailed": "Load failed, tap to retry"
+    },
     "dmlist": {
         "title": "Messages",
         "currentNoMessage": "No messages currently",
@@ -55,6 +72,16 @@
         "recommend": "Recommended",
         "popular": "Popular",
         "region": "Categories",
+        "live": "Live",
+        "liveEmpty": "No live rooms",
+        "bangumi": "Anime",
+        "bangumiEmpty": "No anime",
+        "bangumiFollowing": "My Anime",
+        "bangumiRecommend": "Anime Picks",
+        "bangumiIndex": "Index",
+        "cinema": "Movies & TV",
+        "cinemaEmpty": "No movies",
+        "cinemaFollowing": "My Shows",
         "zones": {
             "all": "All",
             "douga": "Anime",
@@ -163,6 +190,7 @@
             "all": "All",
             "video": "Videos",
             "article": "Articles",
+            "pgc": "Anime",
             "up": "UP"
         },
         "up": {

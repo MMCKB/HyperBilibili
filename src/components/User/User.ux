@@ -44,7 +44,7 @@ export default {
         }
     },
     OpenUser(id) {
-        router.push({
+        global.ui.SafePush({
             uri: "pages/user",
             params: {
                 uid: id

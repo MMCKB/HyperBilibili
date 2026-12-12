@@ -1559,7 +1559,7 @@
     },
     goToList() {
       const that = this;
-      router.push({
+      global.ui.SafePush({
         uri: 'pages/songlist',
         params: {
           id: that.playlistId,

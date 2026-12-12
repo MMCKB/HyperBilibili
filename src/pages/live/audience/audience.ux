@@ -1,0 +1,107 @@
+<import name="title-bar" src="@components/TitleBar/TitleBar.ux"></import>
+
+<template>
+  <div class="page">
+    <scroll scroll-y="true" class="scroll {{scrclass}}" bounces="true">
+      <title-bar title="观众"></title-bar>
+      <text class="audience-title" if="{{title}}">{{ title }}</text>
+
+      <div class="audience-typebar">
+        <div class="audience-typetab" for="{{tabs}}" @click="SwitchRank($idx)">
+          <text class="audience-typetext" style="color: {{activeIndex === $idx ? '#0851ac' : '#919191'}};">{{ $item.label }}</text>
+        </div>
+      </div>
+
+      <div class="audience-list" if="{{!loading && !loadFailed}}">
+        <div class="audience-item" for="{{rankItems}}" @click="OpenUser($item.uid)">
+          <text class="audience-rank">{{ $item.rank }}</text>
+          <image class="audience-avatar" src="{{$item.face}}" alt="/common/fullgray.png"></image>
+          <text class="audience-name">{{ $item.name }}</text>
+          <text class="audience-score" if="{{activeIndex === 0}}">{{ $item.scoreText }}</text>
+        </div>
+        <text class="audience-empty" if="{{rankItems.length === 0 && loaded}}">暂无观众数据</text>
+      </div>
+
+      <text class="audience-retry" if="{{loadFailed}}" @click="LoadRank">加载失败，点击重试</text>
+      <text style="margin-top: 25px" static></text>
+    </scroll>
+    <image class="loading-spin" style="position: absolute; margin-top: 245px"
+      if="{{loading}}" src="/common/loading.png"></image>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+
+export default {
+  public: {
+    roomid: "",
+    ruid: "",
+    title: ""
+  },
+  private: {
+    scrclass: "",
+    activeIndex: 0,
+    tabs: [
+      { key: "online_rank", label: "在线榜" },
+      { key: "daily_rank", label: "日榜" },
+      { key: "weekly_rank", label: "周榜" },
+      { key: "monthly_rank", label: "月榜" }
+    ],
+    rankItems: [],
+    loading: false,
+    loadFailed: false,
+    loaded: false
+  },
+  async LoadRank() {
+    if (!this.ruid || !this.roomid) {
+      this.loadFailed = true
+      this.loaded = true
+      return
+    }
+    this.loading = true
+    this.loadFailed = false
+    this.rankItems = []
+    try {
+      const tab = this.tabs[this.activeIndex] || this.tabs[0]
+      const result = await global.biliclient.getLiveAudienceRank(
+        this.ruid,
+        this.roomid,
+        tab.key,
+        1,
+        100
+      )
+      this.rankItems = (result.list || []).map((item) => Object.assign({}, item, {
+        scoreText: Number(item.score) > 0 ? this.$app.$def.tools.formatNumber(item.score) : ""
+      }))
+      this.loaded = true
+    } catch (e) {
+      global.logger.error("获取直播观众榜失败:", e)
+      this.loadFailed = true
+      this.loaded = true
+    } finally {
+      this.loading = false
+    }
+  },
+  SwitchRank(index) {
+    if (this.activeIndex === index) return
+    this.activeIndex = index
+    this.LoadRank()
+  },
+  OpenUser(uid) {
+    if (!uid) return
+    global.ui.SafePush({
+      uri: "pages/user",
+      params: { uid: String(uid) }
+    })
+  },
+  onReady() {
+    this.LoadRank()
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+@import "./audience.less";
+</style>

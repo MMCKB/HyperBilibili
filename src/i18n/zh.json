@@ -21,6 +21,23 @@
         "downloads": "缓存",
         "scrollToSearch": "上滑进入搜索页"
     },
+    "cinema": {
+        "title": "影视详情",
+        "indexTitle": "影视索引"
+    },
+    "bangumi": {
+        "title": "番剧详情",
+        "indexTitle": "番剧索引",
+        "collectionTitle": "合集",
+        "seasonsTitle": "系列",
+        "series": "查看系列",
+        "watchOnPhone": "在手机上看",
+        "intro": "简介",
+        "episodes": "选集",
+        "episodeUnit": "话",
+        "noEpisodes": "暂无剧集",
+        "loadFailed": "加载失败，点击重试"
+    },
     "dmlist": {
         "title": "私信",
         "currentNoMessage": "暂无消息",
@@ -56,6 +73,16 @@
         "recommend": "推荐",
         "popular": "热门",
         "region": "分区",
+        "live": "直播",
+        "liveEmpty": "暂无直播",
+        "bangumi": "番剧",
+        "bangumiEmpty": "暂无番剧",
+        "bangumiFollowing": "我的追番",
+        "bangumiRecommend": "番剧推荐",
+        "bangumiIndex": "索引",
+        "cinema": "影视",
+        "cinemaEmpty": "暂无影视",
+        "cinemaFollowing": "我的追剧",
         "zones": {
             "all": "全站",
             "douga": "动画",
@@ -167,6 +194,7 @@
             "all": "全部",
             "video": "投稿",
             "article": "专栏",
+            "pgc": "番剧",
             "up": "UP"
         },
         "up": {

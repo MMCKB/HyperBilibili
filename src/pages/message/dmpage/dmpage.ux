@@ -111,7 +111,7 @@ export default {
     switch (type) {
       // 文本类消息直接丢给textdetail
       case 1:
-        router.push({
+        global.ui.SafePush({
           uri: "pages/tools/textdetail",
           params: {
             text: JSON.parse(content).content,
@@ -120,7 +120,7 @@ export default {
         })
         break
       case 2:
-        router.push({
+        global.ui.SafePush({
           uri: "pages/tools/picturedetail",
           params: {
             img_uri: JSON.parse(content).url

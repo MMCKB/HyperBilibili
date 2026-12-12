@@ -1,0 +1,248 @@
+<import name="title-bar" src="@components/TitleBar/TitleBar.ux"></import>
+
+<template>
+  <div class="page">
+    <scroll scroll-y="true" class="scroll {{scrclass}}" bounces="true">
+      <title-bar title="全部标签" right-text="完成" @right-click="Finish"></title-bar>
+      <text class="live-tags-hint">点击标签添加或移除，返回直播页后生效</text>
+
+      <div class="live-tags-fav-head">
+        <text class="live-tags-fav-title">我的常用标签</text>
+        <text class="live-tags-fav-count">{{ selectedTags.length }} 个</text>
+      </div>
+      <scroll scroll-x="true" class="live-tags-fav-scroll" if="{{selectedTags.length}}" bounces="true">
+        <div class="live-tags-fav-row">
+          <div class="live-tags-fav-chip" for="{{selectedTags}}" @click="RemoveFavTag($item)">
+            <text class="live-tags-fav-chip-text">{{ $item.name }}</text>
+            <text class="live-tags-fav-remove">×</text>
+          </div>
+        </div>
+      </scroll>
+      <text class="live-tags-fav-empty" if="{{!selectedTags.length}}">暂无常用标签，点击下方标签添加</text>
+
+      <scroll scroll-x="true" class="live-tags-groups" if="{{groups.length}}" bounces="true">
+        <div class="live-tags-group-row">
+          <div class="live-tags-group {{activeGroupIndex === $idx ? 'live-tags-group-active' : ''}}"
+            for="{{groups}}" @click="SelectGroup($idx)">
+            <text class="live-tags-group-text">{{ $item.name }}</text>
+          </div>
+        </div>
+      </scroll>
+
+      <div class="live-tags-grid" if="{{groups.length}}">
+        <div class="live-tags-col">
+          <div class="live-tags-cell {{$item.selected ? 'live-tags-cell-selected' : ''}}"
+            for="{{tagCol1}}" @click="ToggleTag($item)">
+            <text class="live-tags-cell-text">{{ $item.name }}</text>
+            <text class="live-tags-cell-mark" if="{{$item.selected}}">✓</text>
+          </div>
+        </div>
+        <div class="live-tags-col">
+          <div class="live-tags-cell {{$item.selected ? 'live-tags-cell-selected' : ''}}"
+            for="{{tagCol2}}" @click="ToggleTag($item)">
+            <text class="live-tags-cell-text">{{ $item.name }}</text>
+            <text class="live-tags-cell-mark" if="{{$item.selected}}">✓</text>
+          </div>
+        </div>
+      </div>
+      <text class="live-tags-empty" if="{{!loading && groups.length && !tagCol1.length && !tagCol2.length}}">暂无标签</text>
+      <text class="live-tags-retry" if="{{loadFailed}}" @click="LoadGroups">加载失败，点击重试</text>
+      <text style="margin-top: 25px" static></text>
+    </scroll>
+    <image class="loading-spin" style="position: absolute; margin-top: 245px"
+      if="{{loading}}" src="/common/loading.png"></image>
+  </div>
+</template>
+
+<script>
+import router from "@system.router"
+import storage from "@system.storage"
+import prompt from "@system.prompt"
+import { LIVE_TAGS_STORAGE_KEY, ParseStoredLiveTags } from "@src/livetools.ts"
+
+export default {
+  private: {
+    scrclass: "",
+    groups: [],
+    activeGroupIndex: 0,
+    selectedTags: [],
+    tagCol1: [],
+    tagCol2: [],
+    loading: true,
+    loadFailed: false,
+    isLogin: false,
+    saving: false,
+    serverSelectionLoaded: false,
+    localSelectionLoaded: false
+  },
+  TagKey(tag) {
+    return `${Number(tag.parentAreaId) || 0}_${Number(tag.areaId) || 0}`
+  },
+  IsSelected(tag) {
+    const key = this.TagKey(tag)
+    return this.selectedTags.some((item) => item.id === key)
+  },
+  WithSelection(tag) {
+    return Object.assign({}, tag, {
+      id: this.TagKey(tag),
+      selected: this.IsSelected(tag)
+    })
+  },
+  SplitColumns(list) {
+    const col1 = []
+    const col2 = []
+    list.forEach((item, index) => {
+      if (index % 2 === 0) col1.push(item)
+      else col2.push(item)
+    })
+    return { col1, col2 }
+  },
+  BuildGroupTags() {
+    const group = this.groups[this.activeGroupIndex]
+    const list = group ? (group.list || []).map((tag) => this.WithSelection(tag)) : []
+    const split = this.SplitColumns(list)
+    this.tagCol1 = split.col1
+    this.tagCol2 = split.col2
+  },
+  SelectGroup(index) {
+    if (this.activeGroupIndex === index) return
+    this.activeGroupIndex = index
+    this.BuildGroupTags()
+  },
+  SetDefaultApiTags() {
+    if (!this.groups.length || this.selectedTags.length || this.serverSelectionLoaded) return
+    // 没有云端/本地常用标签时，默认使用接口推荐组的前几个标签
+    const recommended = (this.groups[0].list || []).slice(0, 8)
+    this.selectedTags = recommended.map((tag) => ({
+      id: this.TagKey(tag),
+      name: String(tag.name || ""),
+      parentAreaId: Number(tag.parentAreaId) || 0,
+      areaId: Number(tag.areaId) || 0
+    }))
+  },
+  SaveLocalTags() {
+    storage.set({
+      key: LIVE_TAGS_STORAGE_KEY,
+      value: JSON.stringify(this.selectedTags),
+      fail: () => {
+        prompt.showToast({ message: "保存失败，请重试", duration: 3000 })
+      }
+    })
+  },
+  async LoadServerSelection() {
+    if (!this.isLogin) return
+    try {
+      const tags = await global.biliclient.getLiveFavTag()
+      if (tags !== null) {
+        // 云端返回空数组也视为有效结果，不再用默认标签覆盖
+        this.serverSelectionLoaded = true
+        this.selectedTags = tags
+        this.SaveLocalTags()
+        this.BuildGroupTags()
+      }
+    } catch (e) {
+      global.logger.error("获取直播常用标签失败:", e)
+    }
+  },
+  LoadLocalSelection() {
+    storage.get({
+      key: LIVE_TAGS_STORAGE_KEY,
+      success: (value) => {
+        let saved = null
+        try {
+          saved = value ? JSON.parse(value) : null
+        } catch (e) {
+          saved = null
+        }
+        const tags = ParseStoredLiveTags(saved)
+        this.localSelectionLoaded = true
+        if (!this.serverSelectionLoaded && tags.length) {
+          this.selectedTags = tags
+        }
+        if (!this.selectedTags.length && !this.serverSelectionLoaded) {
+          this.SetDefaultApiTags()
+        }
+        this.BuildGroupTags()
+      },
+      fail: () => {
+        this.localSelectionLoaded = true
+        if (!this.serverSelectionLoaded) {
+          this.SetDefaultApiTags()
+        }
+        this.BuildGroupTags()
+      }
+    })
+  },
+  LoadSelection() {
+    this.isLogin = !!(global.biliclient && global.biliclient.biliJct)
+    this.LoadLocalSelection()
+    this.LoadServerSelection()
+  },
+  async LoadGroups() {
+    this.loading = true
+    this.loadFailed = false
+    try {
+      const groups = await global.biliclient.getLiveAreaGroups()
+      this.groups = groups || []
+      this.activeGroupIndex = 0
+      if (!this.selectedTags.length && !this.serverSelectionLoaded) {
+        this.SetDefaultApiTags()
+      }
+      this.BuildGroupTags()
+    } catch (e) {
+      global.logger.error("获取直播标签失败:", e)
+      this.loadFailed = true
+    } finally {
+      this.loading = false
+    }
+  },
+  ToggleTag(tag) {
+    if (!tag || this.saving) return
+    const key = this.TagKey(tag)
+    const exists = this.selectedTags.some((item) => item.id === key)
+    if (exists) {
+      this.selectedTags = this.selectedTags.filter((item) => item.id !== key)
+    } else {
+      this.selectedTags = this.selectedTags.concat([{
+        id: key,
+        name: String(tag.name || ""),
+        parentAreaId: Number(tag.parentAreaId) || 0,
+        areaId: Number(tag.areaId) || 0
+      }])
+    }
+    this.BuildGroupTags()
+    this.SaveLocalTags()
+  },
+  RemoveFavTag(tag) {
+    this.ToggleTag(tag)
+  },
+  async Finish() {
+    if (this.saving) return
+    this.saving = true
+    this.SaveLocalTags()
+    let syncFailed = false
+    if (this.isLogin) {
+      try {
+        await global.biliclient.setLiveFavTag(this.selectedTags)
+      } catch (e) {
+        syncFailed = true
+        global.logger.error("保存直播常用标签失败:", e)
+      }
+    }
+    this.saving = false
+    if (syncFailed) {
+      prompt.showToast({ message: "云端同步失败，已保存到本机", duration: 3000 })
+    }
+    router.back()
+  },
+  onReady() {
+    this.LoadGroups()
+    this.LoadSelection()
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+@import "./tags.less";
+</style>

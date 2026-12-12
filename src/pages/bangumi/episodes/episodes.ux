@@ -1,0 +1,134 @@
+<import name="title-bar" src="@components/TitleBar/TitleBar.ux"></import>
+
+<template>
+  <div class="page">
+    <scroll scroll-y="true" class="scroll {{scrclass}}" bounces="true">
+      <title-bar title="bangumi.collectionTitle"></title-bar>
+      <div class="bangumi-episodes-head" if="{{loaded}}">
+        <text class="bangumi-episodes-title">{{ detailTitle }}</text>
+        <text class="bangumi-episodes-sub">共 {{ epCount }} 集</text>
+      </div>
+      <div class="bangumi-episodes-list">
+        <div class="bangumi-episodes-item" for="{{items}}">
+          <text class="bangumi-episodes-section" if="{{$item.kind === 'section'}}">{{ $item.title }}</text>
+          <div class="bangumi-episodes-row" if="{{$item.kind === 'ep'}}" @click="OpenEpisode($item)">
+            <div class="bangumi-episodes-cover-wrap">
+              <image class="bangumi-episodes-cover" src="{{$item.thumb}}" alt="/common/fullgray.png"></image>
+              <text class="bangumi-episodes-badge" if="{{$item.badge}}">{{ $item.badge }}</text>
+            </div>
+            <div class="bangumi-episodes-info">
+              <text class="bangumi-episodes-name">{{ $item.title }}</text>
+              <text class="bangumi-episodes-meta" if="{{$item.meta}}">{{ $item.meta }}</text>
+            </div>
+          </div>
+        </div>
+      </div>
+      <text class="bangumi-episodes-empty" if="{{loaded && !items.length}}">{{ $t("bangumi.noEpisodes") }}</text>
+      <text class="bangumi-episodes-retry" if="{{loadFailed}}" @click="LoadEpisodes">加载失败，点击重试</text>
+      <text style="margin-top: 30px" static></text>
+    </scroll>
+    <image class="loading-spin" style="position: absolute; margin-top: 245px"
+      if="{{loading}}" src="/common/loading.png"></image>
+  </div>
+</template>
+
+<script>
+export default {
+  public: {
+    seasonId: "",
+    mediaType: "bangumi"
+  },
+  private: {
+    scrclass: "",
+    detailTitle: "",
+    items: [],
+    epCount: 0,
+    loading: true,
+    loaded: false,
+    loadFailed: false
+  },
+  FormatDuration(duration) {
+    const total = Math.max(0, Math.floor((Number(duration) || 0) / 1000))
+    if (!total) return ""
+    const minutes = Math.floor(total / 60)
+    const seconds = total % 60
+    return `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`
+  },
+  BuildThumb(cover) {
+    if (!cover) return "/common/fullgray.png"
+    return cover.indexOf("@") === -1 ? cover + "@224w_126h" : cover
+  },
+  BuildEpisodeItem(episode) {
+    const parts = []
+    const duration = this.FormatDuration(episode.duration)
+    if (duration) parts.push(duration)
+    if (episode.subtitle) parts.push(episode.subtitle)
+    return {
+      kind: "ep",
+      bvid: episode.bvid,
+      title: episode.title || episode.longTitle || "未命名",
+      badge: episode.badge || "",
+      thumb: this.BuildThumb(episode.cover),
+      meta: parts.join(" · ")
+    }
+  },
+  BuildItems(detail) {
+    const items = []
+    let count = 0
+    const mainEpisodes = detail.episodes || []
+    mainEpisodes.forEach((episode) => {
+      items.push(this.BuildEpisodeItem(episode))
+      count++
+    })
+    const sections = detail.sections || []
+    sections.forEach((section) => {
+      const episodes = section.episodes || []
+      if (!episodes.length) return
+      items.push({ kind: "section", title: section.title || "其他" })
+      episodes.forEach((episode) => {
+        items.push(this.BuildEpisodeItem(episode))
+        count++
+      })
+    })
+    this.items = items
+    this.epCount = count
+  },
+  async LoadEpisodes() {
+    if (!this.seasonId) {
+      this.loadFailed = true
+      this.loading = false
+      return
+    }
+    this.loading = true
+    this.loadFailed = false
+    try {
+      const detail = await global.biliclient.getBangumiDetail(this.seasonId)
+      this.detailTitle = (detail && detail.title) || (this.mediaType === "cinema" ? "影视" : "番剧")
+      this.BuildItems(detail || {})
+      this.loaded = true
+    } catch (e) {
+      global.logger.error("获取番剧合集失败:", e)
+      this.loadFailed = true
+    } finally {
+      this.loading = false
+    }
+  },
+  OpenEpisode(item) {
+    if (!item || !item.bvid) {
+      return
+    }
+    global.ui.SafePush({
+      uri: "pages/video/videodetail",
+      params: { bvid: item.bvid }
+    })
+  },
+  onInit() {
+    this.LoadEpisodes()
+  }
+}
+</script>
+
+<style lang="less">
+@import "@less/global.less";
+@import "./episodes.less";
+</style>

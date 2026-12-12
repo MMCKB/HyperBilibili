@@ -26,7 +26,11 @@ export default {
     color_bg: "#262626",
     color_text: "#ffffff"
   },
-  Click() {
+  Click(evt) {
+    // 阻止根节点原生 click 继续冒泡到父页面，避免与 $emit("click") 重复触发
+    if (evt && evt.stopPropagation) {
+      evt.stopPropagation()
+    }
     if (!this.disabledReal) {
       this.$emit("click")
     }

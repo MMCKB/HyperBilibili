@@ -37,7 +37,7 @@ export default {
     user_mid: null
   },
   GoFolderVideosPage(mlid, vidcount) {
-    router.push({
+    global.ui.SafePush({
       uri: "pages/folders/favfolders/foldervideos",
       params: {mlid, vidcount}
     })

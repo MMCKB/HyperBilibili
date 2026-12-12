@@ -39,7 +39,7 @@ export default {
   SwitchPage() {
     var pagename = router.getState().name.split("/")
 
-    router.push({
+    global.ui.SafePush({
       uri: "pages/app/arealist",
       params: {
         lastpage: pagename[pagename.length - 1]
